@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#b91c1c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Alangulam Connect" />
+  <link id="dynamicManifest" rel="manifest" />
   <title>Alangulam Connect</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -155,6 +160,9 @@
         </button>
       </div>
       <div class="flex items-center gap-2 shrink-0">
+        <button id="installAppBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm" title="Add to Home Screen">
+          + Install
+        </button>
         <button id="langToggleBtn" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50">
           தமிழ்
         </button>
@@ -397,25 +405,25 @@
             <input id="adMediaFile" type="file" accept="image/*,video/*" class="flex-1 min-w-0 text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-amber-200 file:text-amber-900 hover:file:bg-amber-300" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="adShopName" type="text" placeholder="Shop Name (optional)" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-amber-500" />
-            <input id="adPhone" type="tel" placeholder="Call / WhatsApp Phone" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-amber-500" />
-          </div>
-          <button type="submit" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">+ Publish Ad</button>
-        </form>
-        <div id="adminAdsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
+        <button type="button" data-close="adLightboxModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
       </div>
-      <div id="pendingList" class="space-y-3"></div>
     </div>
   </div>
 
-  <!-- Full-Screen Ad Lightbox Modal -->
-  <div id="adLightboxModal" class="fixed inset-0 z-[110] bg-black/85 hidden flex items-center justify-center p-4">
-    <div class="relative w-full max-w-3xl max-h-[90vh] flex flex-col items-center justify-center">
-      <button type="button" data-close="adLightboxModal" class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-white text-slate-900 font-bold shadow-lg hover:bg-slate-100 flex items-center justify-center z-10">✕</button>
-      <img id="adLightboxImg" src="" alt="Full Ad" class="max-w-full max-h-[82vh] rounded-2xl object-contain bg-black shadow-2xl hidden" />
-      <iframe id="adLightboxVideo" src="" title="Video Ad" referrerpolicy="strict-origin-when-cross-origin" class="w-full aspect-video rounded-2xl bg-black shadow-2xl hidden" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-      <video id="adLightboxMp4" src="" controls playsinline class="max-w-full max-h-[82vh] rounded-2xl bg-black shadow-2xl hidden"></video>
-      <p id="adLightboxTitle" class="mt-3 text-white text-sm font-semibold text-center"></p>
+  <!-- Add to Home Screen Instructions Modal -->
+  <div id="installHelpModal" class="fixed inset-0 z-[116] bg-black/60 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900">Add to Home Screen</h3>
+        <button type="button" data-close="installHelpModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
+        <p class="font-semibold text-slate-800">On Android (Chrome):</p>
+        <p>Tap the <b>⋮</b> menu in the top-right corner → tap <b>Add to Home screen</b> or <b>Install app</b>.</p>
+        <p class="font-semibold text-slate-800 pt-1">On iPhone / iPad (Safari):</p>
+        <p>Tap the <b>Share</b> icon (□↑) at the bottom → scroll down and tap <b>Add to Home Screen</b>.</p>
+      </div>
+      <button type="button" data-close="installHelpModal" class="w-full py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold">Got it</button>
     </div>
   </div>
 
@@ -1840,13 +1848,67 @@
     });
 
     // Also close modal when tapping the dark backdrop
-    ['addShopModal', 'editListingModal', 'adminModal', 'adLightboxModal', 'shareAdModal'].forEach(id => {
+    ['addShopModal', 'editListingModal', 'adminModal', 'adLightboxModal', 'shareAdModal', 'installHelpModal'].forEach(id => {
       const modal = document.getElementById(id);
       if (!modal) return;
       modal.addEventListener('click', e => {
         if (e.target === modal) modal.classList.add('hidden');
       });
     });
+
+    // ================== PWA: ADD TO HOME SCREEN ==================
+    (function setupPWAInstall() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#b91c1c"/><text x="50%" y="56%" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="82" font-weight="bold">AC</text></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+      const manifest = {
+        name: 'Alangulam Connect',
+        short_name: 'Alangulam',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#ffffff',
+        theme_color: '#b91c1c',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const manifestEl = document.getElementById('dynamicManifest');
+      if (manifestEl) {
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        manifestEl.href = URL.createObjectURL(blob);
+      }
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('installAppBtn');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+      if (isStandalone && installBtn) installBtn.classList.add('hidden');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) installBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        if (installBtn) installBtn.classList.add('hidden');
+        showToast('Alangulam Connect added to your Home Screen!');
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              showToast('Installing Alangulam Connect...');
+            }
+            deferredPrompt = null;
+          } else {
+            document.getElementById('installHelpModal').classList.remove('hidden');
+          }
+        });
+      }
+    })();
 
     // Admin button in top-right header
     const openAdminBtn = document.getElementById('openAdminBtn');

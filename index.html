@@ -275,11 +275,11 @@
         <!-- Section / Search View -->
         <div id="listView" class="hidden space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <button id="backHomeBtn" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-sm font-semibold">
+            <div class="flex items-center gap-2 min-w-0">
+              <button id="backHomeBtn" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-sm font-semibold">
                 ← Home
               </button>
-              <h2 id="listViewTitle" class="text-lg sm:text-xl font-extrabold text-slate-900"></h2>
+              <h2 id="listViewTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 truncate"></h2>
             </div>
             <input id="inlineSearchInput" type="text" placeholder="Filter in this section..."
               class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-red-600" />
@@ -289,6 +289,20 @@
             <p class="text-slate-500 text-sm">No listings found here yet.</p>
             <button id="backHomeCleanBtn" class="mt-3 px-4 py-2 rounded-xl bg-red-700 text-white text-xs font-semibold">Back to Home</button>
           </div>
+        </div>
+
+        <!-- Admin Users View (Visible to Admin only) -->
+        <div id="usersView" class="hidden space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button id="usersBackHomeBtn" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-sm font-semibold">
+                ← Home
+              </button>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">👥 App Users</h2>
+            </div>
+            <span id="usersCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">0 users</span>
+          </div>
+          <div id="usersPageList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
       </main>
     </div>
@@ -417,70 +431,13 @@
         <div id="adminAdsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
       </div>
       <div id="pendingList" class="space-y-2"></div>
-    </div>
-  </div>
-
-  <!-- Full-Screen Ad Lightbox -->
-  <div id="adLightboxModal" class="fixed inset-0 z-[115] bg-black/90 hidden flex items-center justify-center p-4">
-    <div class="relative w-full max-w-2xl flex flex-col items-center gap-3">
-      <button type="button" data-close="adLightboxModal" class="absolute -top-10 right-0 w-9 h-9 rounded-full bg-white text-slate-900 font-bold flex items-center justify-center shadow-lg">✕</button>
-      <img id="adLightboxImg" src="" alt="Ad Poster" class="hidden max-h-[80vh] w-auto rounded-xl object-contain shadow-2xl" />
-      <iframe id="adLightboxVideo" src="" title="Ad Video" referrerpolicy="strict-origin-when-cross-origin" class="hidden w-full aspect-video rounded-xl bg-black shadow-2xl" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-      <video id="adLightboxMp4" src="" controls autoplay muted playsinline class="hidden w-full max-h-[80vh] rounded-xl bg-black shadow-2xl"></video>
-      <p id="adLightboxTitle" class="text-white text-sm font-semibold text-center"></p>
-    </div>
-  </div>
-
-  <!-- App Install Instructions Modal -->
-  <div id="installHelpModal" class="fixed inset-0 z-[116] bg-black/60 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-slate-900">Install Alangulam Connect</h3>
-        <button type="button" data-close="installHelpModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
-      </div>
-      <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
-        <p class="font-semibold text-slate-800">On Android (Chrome):</p>
-        <p>Open this site in Chrome and tap <b>⋮</b>. Choose <b>Add to Home screen</b> or <b>Install and create shortcut</b>, then tap <b>Install</b>. If you only see <b>Create shortcut</b>, reload the page and try again.</p>
-        <p class="font-semibold text-slate-800 pt-1">On iPhone / iPad (Safari):</p>
-        <p>Tap <b>Share</b> → <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.</p>
-      </div>
-      <button type="button" data-close="installHelpModal" class="w-full py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold">Got it</button>
-    </div>
-  </div>
-
-  <!-- Social Media Share Modal -->
-  <div id="shareAdModal" class="fixed inset-0 z-[115] bg-black/60 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-slate-900">Share this Ad</h3>
-        <button type="button" data-close="shareAdModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
-      </div>
-      <p id="shareAdPreviewText" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5 leading-relaxed"></p>
-      <div class="grid grid-cols-3 gap-2.5 text-xs font-semibold">
-        <a id="shareWhatsappBtn" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.01c-.24.68-1.42 1.3-1.95 1.38-.5.07-1.13.11-1.83-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.51-.1.2-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/></svg>
-          <span>WhatsApp</span>
-        </a>
-        <a id="shareFacebookBtn" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.99 3.66 9.12 8.44 9.88v-6.99H7.9v-2.89h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.23.2 2.23.2v2.45h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.44 2.89h-2.34v6.99C18.34 21.12 22 16.99 22 12z"/></svg>
-          <span>Facebook</span>
-        </a>
-        <button id="shareInstagramBtn" type="button" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 transition">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25zM12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
-          <span>Instagram</span>
-        </button>
-        <a id="shareTwitterBtn" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-          <span>X / Twitter</span>
-        </a>
-        <a id="shareTelegramBtn" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
-          <span>Telegram</span>
-        </a>
-        <button id="shareCopyBtn" type="button" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-          <span>Copy Text</span>
-        </button>
+      <!-- Admin Registered Users List -->
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-bold text-slate-700 uppercase">Registered Users (Customers)</label>
+          <span id="adminUsersCount" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">0</span>
+        </div>
+        <div id="adminUsersList" class="space-y-2 max-h-48 overflow-y-auto"></div>
       </div>
     </div>
   </div>
@@ -1023,6 +980,11 @@
         <button data-sec="all" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition ${state.activeSection === 'all' && !state.searchQuery ? 'bg-red-700 text-white' : 'hover:bg-slate-100 text-slate-700'}">
           <span>🏠</span><span>${state.lang === 'en' ? 'Home' : 'முகப்பு'}</span>
         </button>
+        ${isAdmin() ? `
+        <button data-sec="users" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm font-semibold transition ${state.activeSection === 'users' ? 'bg-amber-500 text-white' : 'hover:bg-amber-50 text-amber-800'}">
+          <span class="flex items-center gap-2.5 truncate"><span>👥</span><span>Users</span></span>
+          <span class="text-[11px] px-1.5 py-0.5 rounded-full ${state.activeSection === 'users' ? 'bg-white/25' : 'bg-amber-100 text-amber-800'}">${state.users.length}</span>
+        </button>` : ''}
       ` + SECTIONS.map(s => {
         const count = state.listings.filter(x => x.status === 'approved' && x.category === s.id).length;
         const active = state.activeSection === s.id;
@@ -1038,11 +1000,16 @@
         btn.addEventListener('click', () => navigateTo(btn.dataset.sec, ''));
       });
 
-      const isHome = state.activeSection === 'all' && !state.searchQuery;
+      const isUsersView = state.activeSection === 'users' && isAdmin();
+      const isHome = !isUsersView && state.activeSection === 'all' && !state.searchQuery;
       document.getElementById('homeView').classList.toggle('hidden', !isHome);
-      document.getElementById('listView').classList.toggle('hidden', isHome);
+      document.getElementById('listView').classList.toggle('hidden', isHome || isUsersView);
+      const usersViewEl = document.getElementById('usersView');
+      if (usersViewEl) usersViewEl.classList.toggle('hidden', !isUsersView);
 
-      if (isHome) {
+      if (isUsersView) {
+        renderUsersList();
+      } else if (isHome) {
         renderAdsCarousel();
         const grid = document.getElementById('sectionsGrid');
         grid.innerHTML = SECTIONS.map(s => {
@@ -1724,6 +1691,33 @@
       });
     }
 
+    function renderUsersList() {
+      const users = state.users || [];
+      const cardsHtml = users.length
+        ? users.map(u => `
+            <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(u.name || 'Customer')}</div>
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-red-100 text-red-700">${escapeHtml(u.role || 'customer')}</span>
+              </div>
+              <div class="text-xs text-slate-600">📱 ${escapeHtml(u.userId || '-')}</div>
+              ${u.email ? `<div class="text-xs text-slate-600 truncate">✉️ ${escapeHtml(u.email)}</div>` : ''}
+              <div class="text-xs text-slate-500">📍 ${escapeHtml(u.location || 'Alangulam')}, ${escapeHtml(u.district || 'Tenkasi')}</div>
+            </div>
+          `).join('')
+        : '<p class="text-xs text-slate-500 text-center py-4 col-span-full">No registered customers yet.</p>';
+
+      const pageList = document.getElementById('usersPageList');
+      const countBadge = document.getElementById('usersCountBadge');
+      if (pageList) pageList.innerHTML = cardsHtml;
+      if (countBadge) countBadge.textContent = `${users.length} ${users.length === 1 ? 'user' : 'users'}`;
+
+      const adminList = document.getElementById('adminUsersList');
+      const adminCount = document.getElementById('adminUsersCount');
+      if (adminList) adminList.innerHTML = cardsHtml;
+      if (adminCount) adminCount.textContent = String(users.length);
+    }
+
     let __splashHideTimer = null;
     let __splashFadeTimer = null;
 
@@ -1856,93 +1850,87 @@
     document.getElementById('shareAppBtn')?.addEventListener('click', shareAppNative);
     document.getElementById('backHomeBtn')?.addEventListener('click', () => navigateTo('all', ''));
     document.getElementById('backHomeCleanBtn')?.addEventListener('click', () => navigateTo('all', ''));
+    document.getElementById('usersBackHomeBtn')?.addEventListener('click', () => navigateTo('all', ''));
 
-    // Close button handler for all modals (including Share this Ad)
-    document.querySelectorAll('[data-close]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const modal = document.getElementById(btn.dataset.close);
-        if (modal) modal.classList.add('hidden');
-        if (btn.dataset.close === 'adLightboxModal') {
-          const v = document.getElementById('adLightboxVideo');
-          const m = document.getElementById('adLightboxMp4');
-          if (v) v.src = '';
-          if (m) { m.pause(); m.src = ''; }
-        }
-      });
-    });
-
-    // Also close modals when tapping the dark backdrop
-    ['addShopModal', 'editListingModal', 'adminModal', 'adLightboxModal', 'shareAdModal', 'installHelpModal'].forEach(id => {
-      const modal = document.getElementById(id);
-      if (!modal) return;
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-          modal.classList.add('hidden');
+    // Mobile hardware Back button support (popstate)
+    window.addEventListener('popstate', (e) => {
+      // 1. Close any open modal first
+      const openModalIds = ['shareAdModal', 'adLightboxModal', 'adminModal', 'editListingModal', 'addShopModal', 'installHelpModal'];
+      for (const id of openModalIds) {
+        const m = document.getElementById(id);
+        if (m && !m.classList.contains('hidden')) {
+          m.classList.add('hidden');
           if (id === 'adLightboxModal') {
             const v = document.getElementById('adLightboxVideo');
-            const m = document.getElementById('adLightboxMp4');
+            const mp4 = document.getElementById('adLightboxMp4');
             if (v) v.src = '';
-            if (m) { m.pause(); m.src = ''; }
+            if (mp4) { mp4.pause(); mp4.src = ''; }
           }
+          try { window.history.pushState({ activeSection: state.activeSection, searchQuery: state.searchQuery }, '', window.location.hash || '#home'); } catch (err) {}
+          return;
         }
-      });
+      }
+      // 2. Close mobile sidebar if open
+      if (sidebarEl && !sidebarEl.classList.contains('-translate-x-full')) {
+        sidebarEl.classList.add('-translate-x-full');
+        if (sidebarOverlay) sidebarOverlay.classList.add('hidden');
+        try { window.history.pushState({ activeSection: state.activeSection, searchQuery: state.searchQuery }, '', window.location.hash || '#home'); } catch (err) {}
+        return;
+      }
+      // 3. Navigate back to previous view or Home
+      if (e.state && (e.state.activeSection || e.state.searchQuery !== undefined)) {
+        state.activeSection = e.state.activeSection || 'all';
+        state.searchQuery = e.state.searchQuery || '';
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (state.activeSection !== 'all' || state.searchQuery) {
+        state.activeSection = 'all';
+        state.searchQuery = '';
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     });
 
-    document.getElementById('langToggleBtn')?.addEventListener('click', () => {
-      state.lang = state.lang === 'en' ? 'ta' : 'en';
-      localStorage.setItem(STORAGE_KEYS.LANG, state.lang);
-      render();
-    });
-
-    // Live Search Dropdown (prioritizes names starting with what user types)
     const searchInput = document.getElementById('searchInput');
     const liveSearchResults = document.getElementById('liveSearchResults');
+
     function updateLiveSearch() {
       if (!searchInput || !liveSearchResults) return;
-      const q = searchInput.value.trim().toLowerCase();
+      const q = (searchInput.value || '').trim().toLowerCase();
       if (!q) {
         liveSearchResults.classList.add('hidden');
         liveSearchResults.innerHTML = '';
         return;
       }
-      const starts = [];
-      const contains = [];
-      state.listings.forEach(item => {
-        if (item.status !== 'approved') return;
-        const nameLower = String(item.name || '').toLowerCase();
-        if (nameLower.startsWith(q)) {
-          starts.push(item);
-        } else if (
-          nameLower.includes(q) ||
-          String(item.category || '').toLowerCase().includes(q) ||
-          String(item.address || '').toLowerCase().includes(q)
-        ) {
-          contains.push(item);
-        }
+      const approved = state.listings.filter(x => x.status === 'approved');
+      const startsWith = approved.filter(x => String(x.name || '').toLowerCase().startsWith(q));
+      const contains = approved.filter(x => {
+        const name = String(x.name || '').toLowerCase();
+        return !name.startsWith(q) && (`${name} ${x.category || ''} ${x.address || ''}`.toLowerCase().includes(q));
       });
-      const matches = starts.concat(contains).slice(0, 12);
+      const matches = [...startsWith, ...contains].slice(0, 12);
+
       if (!matches.length) {
-        liveSearchResults.innerHTML = '<div class="px-4 py-3 text-xs text-slate-500">No matching shops found.</div>';
+        liveSearchResults.innerHTML = '<div class="px-4 py-3 text-xs text-slate-500">No matching listings found.</div>';
         liveSearchResults.classList.remove('hidden');
         return;
       }
-      liveSearchResults.innerHTML = matches.map(item => {
-        const sec = SECTIONS.find(s => s.id === item.category);
-        return `
-          <button type="button" data-live-name="${escapeHtml(item.name)}" class="w-full text-left px-4 py-2.5 hover:bg-red-50 flex items-center justify-between gap-2 transition">
-            <div class="min-w-0">
-              <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.name)}</div>
-              <div class="text-[11px] text-slate-500 truncate">${sec ? sec.icon + ' ' + escapeHtml(sec.en) : escapeHtml(item.category)}${item.address ? ' · ' + escapeHtml(item.address) : ''}</div>
-            </div>
-            <span class="text-xs text-red-700 font-bold shrink-0">→</span>
-          </button>
-        `;
-      }).join('');
+
+      liveSearchResults.innerHTML = matches.map(item => `
+        <button type="button" data-live-name="${escapeHtml(item.name)}" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.name)}</div>
+            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(item.address || item.category || '')}</div>
+          </div>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">${escapeHtml(item.category || '')}</span>
+        </button>
+      `).join('');
       liveSearchResults.classList.remove('hidden');
+
       liveSearchResults.querySelectorAll('[data-live-name]').forEach(btn => {
         btn.addEventListener('click', () => {
           const val = btn.dataset.liveName;
-          searchInput.value = val;
+          searchInput.value = '';
           liveSearchResults.classList.add('hidden');
           navigateTo('all', val);
         });
@@ -1959,6 +1947,7 @@
     document.getElementById('searchForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const q = (searchInput?.value || '').trim();
+      if (searchInput) searchInput.value = '';
       if (liveSearchResults) liveSearchResults.classList.add('hidden');
       navigateTo('all', q);
     });
@@ -2020,6 +2009,7 @@
         if (logoInput) logoInput.value = localStorage.getItem(STORAGE_KEYS.LOGO) || '';
         renderAdminAdsList();
         renderAdminQueue();
+        renderUsersList();
         document.getElementById('adminModal').classList.remove('hidden');
       });
     }

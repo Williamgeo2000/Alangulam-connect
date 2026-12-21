@@ -106,21 +106,14 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">District</label>
-              <select id="suDistrict" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm bg-white">
-                <option value="Tenkasi">Tenkasi</option>
-                <option value="Tirunelveli">Tirunelveli</option>
+              <select id="suDistrict" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm bg-white">
+                <option value="">Select District</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Location</label>
-              <select id="suLocation" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm bg-white">
-                <option value="Alangulam">Alangulam</option>
-                <option value="Nallur">Nallur</option>
-                <option value="Pavoorchatram">Pavoorchatram</option>
-                <option value="Kulamangalam">Kulamangalam</option>
-                <option value="Pudupatti">Pudupatti</option>
-                <option value="Tenkasi">Tenkasi</option>
-                <option value="Tirunelveli">Tirunelveli</option>
+              <select id="suLocation" required disabled class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm bg-white disabled:bg-slate-100 disabled:text-slate-400">
+                <option value="">Select Location</option>
               </select>
             </div>
           </div>
@@ -1777,6 +1770,7 @@
         };
         localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
         render();
+        runSplashScreen(2000);
         showToast('Welcome, Admin!');
         return;
       }
@@ -1788,6 +1782,7 @@
         delete state.user.password;
         localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
         render();
+        runSplashScreen(2000);
         showToast(`Welcome back, ${state.user.name}!`);
         return;
       }
@@ -1826,23 +1821,97 @@
     document.getElementById('sidebarLogoutBtn')?.addEventListener('click', () => {
       state.user = null;
       localStorage.removeItem(STORAGE_KEYS.USER);
+      const loginForm = document.getElementById('loginForm');
+      const signupForm = document.getElementById('signupForm');
+      if (loginForm) loginForm.reset();
+      if (signupForm) signupForm.reset();
+      const loginMobile = document.getElementById('loginMobile');
+      const loginPassword = document.getElementById('loginPassword');
+      if (loginMobile) loginMobile.value = '';
+      if (loginPassword) loginPassword.value = '';
+      const suLoc = document.getElementById('suLocation');
+      if (suLoc) {
+        suLoc.innerHTML = '<option value="">Select Location</option>';
+        suLoc.disabled = true;
+      }
       render();
       showToast('Logged out.');
     });
 
-    // ================== NAVIGATION, SIDEBAR & LIVE SEARCH ==================
-    const menuToggleBtn = document.getElementById('menuToggleBtn');
-    const sidebarEl = document.getElementById('sidebar');
-    const sidebarOverlay = document.getElementById('sidebarOverlay');
-    if (menuToggleBtn && sidebarEl && sidebarOverlay) {
-      menuToggleBtn.addEventListener('click', () => {
-        const isClosed = sidebarEl.classList.contains('-translate-x-full');
-        sidebarEl.classList.toggle('-translate-x-full', !isClosed);
-        sidebarOverlay.classList.toggle('hidden', !isClosed);
-      });
-      sidebarOverlay.addEventListener('click', () => {
-        sidebarEl.classList.add('-translate-x-full');
-        sidebarOverlay.classList.add('hidden');
+    // ================== MODAL CLOSE (✕ & BACKDROP) ==================
+    document.addEventListener('click', (e) => {
+      const closeBtn = e.target.closest('[data-close]');
+      if (closeBtn) {
+        const modalId = closeBtn.getAttribute('data-close');
+        const modal = document.getElementById(modalId);
+        if (modal) modal.classList.add('hidden');
+        if (modalId === 'adLightboxModal') {
+          const v = document.getElementById('adLightboxVideo');
+          const mp4 = document.getElementById('adLightboxMp4');
+          if (v) v.src = '';
+          if (mp4) { mp4.pause(); mp4.src = ''; }
+        }
+        return;
+      }
+      if (e.target && e.target.classList && ['addShopModal', 'editListingModal', 'adminModal', 'adLightboxModal', 'shareAdModal', 'installHelpModal'].includes(e.target.id)) {
+        e.target.classList.add('hidden');
+      }
+    });
+
+    // ================== DISTRICT -> LOCATION CASCADE (ALL TN DISTRICTS) ==================
+    const TN_DISTRICT_LOCATIONS = {
+      'Ariyalur': ['Ariyalur', 'Jayankondam', 'Sendurai', 'Udayarpalayam'],
+      'Chengalpattu': ['Chengalpattu', 'Tambaram', 'Pallavaram', 'Mahabalipuram', 'Madurantakam'],
+      'Chennai': ['T. Nagar', 'Anna Nagar', 'Adyar', 'Velachery', 'Tambaram', 'Mylapore', 'Guindy'],
+      'Coimbatore': ['Coimbatore', 'Pollachi', 'Mettupalayam', 'Sulur', 'Valparai'],
+      'Cuddalore': ['Cuddalore', 'Chidambaram', 'Neyveli', 'Panruti', 'Vriddhachalam'],
+      'Dharmapuri': ['Dharmapuri', 'Harur', 'Palacode', 'Pennagaram'],
+      'Dindigul': ['Dindigul', 'Palani', 'Kodaikanal', 'Oddanchatram', 'Batlagundu'],
+      'Erode': ['Erode', 'Gobichettipalayam', 'Bhavani', 'Sathyamangalam', 'Perundurai'],
+      'Kallakurichi': ['Kallakurichi', 'Ulundurpet', 'Sankarapuram', 'Tirukoilur'],
+      'Kancheepuram': ['Kancheepuram', 'Sriperumbudur', 'Uthiramerur', 'Walajabad'],
+      'Kanniyakumari': ['Nagercoil', 'Marthandam', 'Kanyakumari', 'Colachel', 'Padmanabhapuram'],
+      'Karur': ['Karur', 'Kulithalai', 'Aravakurichi', 'Krishnarayapuram'],
+      'Krishnagiri': ['Krishnagiri', 'Hosur', 'Denkanikottai', 'Pochampalli'],
+      'Madurai': ['Madurai', 'Melur', 'Thirumangalam', 'Usilampatti', 'Vadipatti'],
+      'Mayiladuthurai': ['Mayiladuthurai', 'Sirkazhi', 'Kuthalam', 'Tharangambadi'],
+      'Nagapattinam': ['Nagapattinam', 'Vedaranyam', 'Kilvelur', 'Thirukkuvalai'],
+      'Namakkal': ['Namakkal', 'Rasipuram', 'Tiruchengode', 'Paramathi Velur'],
+      'Nilgiris': ['Ooty (Udhagamandalam)', 'Coonoor', 'Kotagiri', 'Gudalur'],
+      'Perambalur': ['Perambalur', 'Veppanthattai', 'Alathur', 'Kunnam'],
+      'Pudukkottai': ['Pudukkottai', 'Aranthangi', 'Alangudi', 'Iluppur'],
+      'Ramanathapuram': ['Ramanathapuram', 'Paramakudi', 'Rameswaram', 'Mudukulathur'],
+      'Ranipet': ['Ranipet', 'Arakkonam', 'Arcot', 'Walajapet'],
+      'Salem': ['Salem', 'Mettur', 'Attur', 'Omalur', 'Sankari'],
+      'Sivaganga': ['Sivaganga', 'Karaikudi', 'Devakottai', 'Manamadurai'],
+      'Tenkasi': ['Alangulam', 'Nallur', 'Pavoorchatram', 'Kulamangalam', 'Pudupatti', 'Tenkasi', 'Shencottai', 'Kadayanallur', 'Sankarankovil', 'Surandai', 'Courtallam', 'Puliyankudi'],
+      'Thanjavur': ['Thanjavur', 'Kumbakonam', 'Pattukkottai', 'Papanasam'],
+      'Theni': ['Theni', 'Bodinayakanur', 'Cumbum', 'Periyakulam', 'Uthamapalayam'],
+      'Thoothukudi': ['Thoothukudi', 'Kovilpatti', 'Tiruchendur', 'Srivaikuntam', 'Ettayapuram'],
+      'Tiruchirappalli': ['Tiruchirappalli', 'Srirangam', 'Lalgudi', 'Manapparai', 'Musiri'],
+      'Tirunelveli': ['Tirunelveli', 'Palayamkottai', 'Ambasamudram', 'Cheranmahadevi', 'Nanguneri', 'Valliyur', 'Kalakad', 'Tisayanvilai'],
+      'Tirupathur': ['Tirupathur', 'Vaniyambadi', 'Ambur', 'Natrampalli'],
+      'Tiruppur': ['Tiruppur', 'Avinashi', 'Dharapuram', 'Palladam', 'Udumalaipettai'],
+      'Tiruvallur': ['Tiruvallur', 'Avadi', 'Poonamallee', 'Tiruttani', 'Gummidipoondi'],
+      'Tiruvannamalai': ['Tiruvannamalai', 'Arni', 'Cheyyar', 'Polur', 'Vandavasi'],
+      'Tiruvarur': ['Tiruvarur', 'Mannargudi', 'Nannilam', 'Thiruthuraipoondi'],
+      'Vellore': ['Vellore', 'Katpadi', 'Gudiyatham', 'Anaicut'],
+      'Viluppuram': ['Viluppuram', 'Tindivanam', 'Gingee', 'Vikravandi'],
+      'Virudhunagar': ['Virudhunagar', 'Sivakasi', 'Rajapalayam', 'Aruppukkottai', 'Sattur']
+    };
+
+    const suDistrictEl = document.getElementById('suDistrict');
+    const suLocationEl = document.getElementById('suLocation');
+    if (suDistrictEl && suLocationEl) {
+      const districtNames = Object.keys(TN_DISTRICT_LOCATIONS).sort();
+      suDistrictEl.innerHTML = '<option value="">Select District</option>' +
+        districtNames.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      suDistrictEl.addEventListener('change', () => {
+        const selected = suDistrictEl.value;
+        const locs = TN_DISTRICT_LOCATIONS[selected] || [];
+        suLocationEl.innerHTML = '<option value="">Select Location</option>' +
+          locs.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+        suLocationEl.disabled = !selected;
       });
     }
 

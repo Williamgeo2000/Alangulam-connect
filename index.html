@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#b91c1c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Alangulam Connect" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.webp" />
+  <title>Alangulam Connect</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes logoPop {
+      0% { transform: scale(0.75); opacity: 0; }
+      60% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes logoPulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .animate-logo-pop { animation: logoPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-logo-ring { animation: logoPulseRing 1.4s ease-out infinite; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <!-- Animated Logo Splash Screen (shown on every app load) -->
+  <div id="splashScreen" class="fixed inset-0 z-[120] bg-gradient-to-br from-red-800 via-red-700 to-red-900 text-white flex flex-col items-center justify-center p-6 transition-opacity duration-500">
+    <div class="relative flex items-center justify-center mb-5">
+      <div class="absolute w-24 h-24 rounded-3xl bg-white/30 animate-logo-ring"></div>
+      <div class="relative w-24 h-24 rounded-3xl bg-white text-red-700 flex items-center justify-center overflow-hidden shadow-2xl animate-logo-pop">
+        <img id="splashLogoImg" src="./icon-192.webp" alt="Logo" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+        <span id="splashLogoFallback" class="text-3xl font-extrabold hidden">AC</span>
+      </div>
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-center">Alangulam Connect</h1>
+    <p id="splashWelcomeText" class="mt-2 text-sm sm:text-base font-medium text-amber-200 text-center">Welcome!</p>
+    <div class="mt-6 w-36 h-1.5 rounded-full bg-white/20 overflow-hidden">
+      <div class="h-full w-1/2 bg-amber-300 rounded-full animate-pulse"></div>
+    </div>
+  </div>
+
+  <!-- Toast / Message Box (Never use alert()) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-xl transition-all"></div>
+
+  <!-- Auth Overlay -->
+  <div id="authScreen" class="fixed inset-0 z-50 bg-slate-100 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-gradient-to-br from-red-700 to-red-900 p-6 text-center text-white">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white/15 flex items-center justify-center overflow-hidden shadow-md">
+          <img id="authLogoImg" src="./icon-192.webp" alt="Logo" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+          <span id="authLogoFallback" class="text-2xl font-extrabold hidden">AC</span>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight">Alangulam Connect</h1>
+        <p id="authSubtitle" class="text-red-100 text-sm mt-1">Login with your Mobile Number &amp; Password</p>
+      </div>
+
+      <div class="p-6">
+        <!-- Login Form -->
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Mobile Number</label>
+            <input id="loginMobile" type="tel" maxlength="10" required placeholder="Enter your 10-digit Mobile Number"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 focus:border-red-600 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+            <input id="loginPassword" type="password" required placeholder="Enter your password"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 focus:border-red-600 outline-none text-sm" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white font-semibold text-sm shadow-sm transition">
+            Login
+          </button>
+          <p class="text-center text-sm text-slate-600">
+            New here?
+            <button type="button" id="showSignupBtn" class="text-red-700 font-semibold hover:underline">Create Account</button>
+          </p>
+        </form>
+
+        <!-- Sign Up Form (No OTP, collects Email ID) -->
+        <form id="signupForm" class="space-y-3 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Full Name</label>
+            <input id="suName" type="text" required placeholder="Enter your name"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Mobile Number (10 digits)</label>
+            <input id="suMobile" type="tel" maxlength="10" required placeholder="e.g. 9876543210"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Email ID</label>
+            <input id="suEmail" type="email" required placeholder="name@example.com"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">District</label>
+              <select id="suDistrict" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm bg-white">
+                <option value="Tenkasi">Tenkasi</option>
+                <option value="Tirunelveli">Tirunelveli</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Location</label>
+              <select id="suLocation" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm bg-white">
+                <option value="Alangulam">Alangulam</option>
+                <option value="Nallur">Nallur</option>
+                <option value="Pavoorchatram">Pavoorchatram</option>
+                <option value="Kulamangalam">Kulamangalam</option>
+                <option value="Pudupatti">Pudupatti</option>
+                <option value="Tenkasi">Tenkasi</option>
+                <option value="Tirunelveli">Tirunelveli</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+            <input id="suPassword" type="password" required minlength="4" placeholder="Create a password"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-600 outline-none text-sm" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white font-semibold text-sm shadow-sm transition">
+            Sign Up
+          </button>
+          <p class="text-center text-sm text-slate-600">
+            Already have an account?
+            <button type="button" id="showLoginBtn" class="text-red-700 font-semibold hover:underline">Back to Login</button>
+          </p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-6 h-16 flex items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="menuToggleBtn" class="lg:hidden p-2 rounded-xl hover:bg-slate-100 text-slate-700" aria-label="Toggle Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <button id="brandHomeBtn" class="flex items-center gap-2.5 text-left min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-red-700 text-white flex items-center justify-center font-extrabold overflow-hidden shrink-0">
+            <img id="headerLogoImg" src="./icon-192.webp" alt="Logo" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+            <span id="headerLogoFallback" class="hidden">AC</span>
+          </div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-red-800 text-base leading-tight truncate">Alangulam Connect</div>
+            <div class="text-[11px] text-slate-500 truncate">Alangulam, Tenkasi · ஆலங்குளம்</div>
+          </div>
+        </button>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="installAppBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm" title="Install Alangulam Connect">
+          Install
+        </button>
+        <button id="langToggleBtn" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50">
+          தமிழ்
+        </button>
+        <button id="openAddShopBtn" class="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold shadow-sm">
+          + Add Shop
+        </button>
+        <button id="openAdminBtn" class="hidden px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm">
+          Admin
+        </button>
+      </div>
+    </header>
+
+    <div class="flex flex-1 relative">
+      <!-- Mobile Sidebar Overlay -->
+      <div id="sidebarOverlay" class="fixed inset-0 bg-black/40 z-30 hidden lg:hidden"></div>
+
+      <!-- Left Sidebar -->
+      <aside id="sidebar" class="fixed lg:sticky top-16 left-0 z-40 w-72 h-[calc(100vh-4rem)] bg-white border-r border-slate-200 overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col">
+        <!-- Personal Details Card (with Logout) -->
+        <div class="p-3 border-b border-slate-100">
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold tracking-wider uppercase text-slate-500">Personal Details</span>
+              <span id="pdRole" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-red-100 text-red-700">Customer</span>
+            </div>
+            <div id="pdName" class="font-bold text-slate-900 text-sm truncate">-</div>
+            <div id="pdMobile" class="text-xs text-slate-600 truncate">📱 -</div>
+            <div id="pdEmail" class="text-xs text-slate-600 truncate">✉️ -</div>
+            <div id="pdLocation" class="text-xs text-slate-600 truncate">📍 -</div>
+            <button id="sidebarLogoutBtn" class="w-full mt-2 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold transition">
+              Logout
+            </button>
+          </div>
+        </div>
+
+        <!-- Sections Navigation (no extra "SECTIONS" heading) -->
+        <nav id="sidebarNav" class="p-2.5 space-y-1 flex-1"></nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-3 sm:p-6 max-w-6xl mx-auto w-full space-y-6">
+        <!-- Home View -->
+        <div id="homeView" class="space-y-6">
+          <!-- Hero -->
+          <div class="rounded-2xl bg-gradient-to-br from-red-700 via-red-800 to-red-900 p-5 sm:p-8 text-white shadow-md">
+            <p class="text-xs font-semibold uppercase tracking-wider text-red-200">Alangulam, Tenkasi District</p>
+            <h2 class="text-2xl sm:text-4xl font-extrabold mt-1">Find help, <span class="text-amber-300">Shop local.</span></h2>
+            <p class="text-sm text-red-100 mt-1.5">Find a shop, hospital, clinic, medical store, or emergency number in Alangulam.</p>
+            <form id="searchForm" class="mt-4 flex flex-col sm:flex-row gap-2 relative">
+              <div class="relative flex-1">
+                <input id="searchInput" type="text" autocomplete="off" placeholder="Search 'Varam', 'hospital', 'medical'..."
+                  class="w-full px-4 py-2.5 rounded-xl text-slate-900 bg-white outline-none text-sm" />
+                <div id="liveSearchResults" class="hidden absolute left-0 right-0 top-full mt-2 bg-white text-slate-900 rounded-2xl shadow-2xl border border-slate-200 max-h-72 overflow-y-auto z-30 divide-y divide-slate-100"></div>
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm transition">
+                Search
+              </button>
+            </form>
+          </div>
+
+          <!-- Emergency Numbers -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-bold text-slate-800 text-sm sm:text-base">Emergency Numbers</h3>
+              <span class="text-xs text-slate-500">24/7 Helplines</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <a href="tel:112" class="rounded-2xl bg-red-50 border border-red-100 p-3.5 hover:shadow-sm transition">
+                <div class="text-xl font-extrabold text-red-700">112</div>
+                <div class="text-xs text-slate-600">All Emergencies</div>
+              </a>
+              <a href="tel:108" class="rounded-2xl bg-rose-50 border border-rose-100 p-3.5 hover:shadow-sm transition">
+                <div class="text-xl font-extrabold text-rose-700">108</div>
+                <div class="text-xs text-slate-600">Ambulance</div>
+              </a>
+              <a href="tel:101" class="rounded-2xl bg-amber-50 border border-amber-100 p-3.5 hover:shadow-sm transition">
+                <div class="text-xl font-extrabold text-amber-700">101</div>
+                <div class="text-xs text-slate-600">Fire &amp; Rescue</div>
+              </a>
+              <a href="tel:100" class="rounded-2xl bg-blue-50 border border-blue-100 p-3.5 hover:shadow-sm transition">
+                <div class="text-xl font-extrabold text-blue-700">100</div>
+                <div class="text-xs text-slate-600">Police</div>
+              </a>
+            </div>
+          </div>
+
+          <!-- Sponsored Post & Video Ads -->
+          <div id="adsSection" class="hidden space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-1.5">
+                <span>📢</span><span>Sponsored Offers &amp; Ads</span>
+              </h3>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Local Ads</span>
+            </div>
+            <div id="adsCarousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1 snap-x snap-mandatory"></div>
+          </div>
+
+          <!-- Browse Sections Grid -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-slate-800 text-sm sm:text-base">Browse by Section</h3>
+              <span class="text-xs text-slate-500">Tap a category</span>
+            </div>
+            <div id="sectionsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- Section / Search View -->
+        <div id="listView" class="hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button id="backHomeBtn" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-sm font-semibold">
+                ← Home
+              </button>
+              <h2 id="listViewTitle" class="text-lg sm:text-xl font-extrabold text-slate-900"></h2>
+            </div>
+            <input id="inlineSearchInput" type="text" placeholder="Filter in this section..."
+              class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-red-600" />
+          </div>
+          <div id="listingsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+          <div id="emptyState" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200">
+            <p class="text-slate-500 text-sm">No listings found here yet.</p>
+            <button id="backHomeCleanBtn" class="mt-3 px-4 py-2 rounded-xl bg-red-700 text-white text-xs font-semibold">Back to Home</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Shop Modal -->
+  <div id="addShopModal" class="fixed inset-0 z-50 bg-black/50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Add a Shop / Listing</h3>
+        <button data-close="addShopModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <form id="addShopForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Shop / Place Name</label>
+          <input id="addName" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Section</label>
+          <select id="addCategory" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number(s)</label>
+          <input id="addPhones" placeholder="e.g. 9876543210" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Address</label>
+          <input id="addAddress" placeholder="Street / Road, Alangulam" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Hours</label>
+          <input id="addHours" placeholder="e.g. 9 AM - 9 PM" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white font-semibold text-sm">
+          Submit Listing
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Listing Modal (ADMIN ONLY) -->
+  <div id="editListingModal" class="fixed inset-0 z-50 bg-black/50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Edit Listing (Admin)</h3>
+        <button data-close="editListingModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <form id="editListingForm" class="space-y-3">
+        <input type="hidden" id="editId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Name</label>
+          <input id="editName" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Section</label>
+          <select id="editCategory" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Phone(s)</label>
+          <input id="editPhones" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Address</label>
+          <input id="editAddress" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Hours</label>
+          <input id="editHours" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white font-semibold text-sm">
+          Save Changes
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Modal -->
+  <div id="adminModal" class="fixed inset-0 z-50 bg-black/50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Admin Review Queue</h3>
+        <button data-close="adminModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+        <label class="block text-xs font-bold text-slate-700 uppercase">App Logo URL</label>
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl bg-red-700 text-white flex items-center justify-center font-extrabold overflow-hidden shrink-0 border border-slate-200">
+            <img id="adminLogoPreview" src="./icon-192.webp" alt="Preview" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+            <span id="adminLogoPreviewFallback" class="text-sm hidden">AC</span>
+          </div>
+          <div class="flex-1 flex gap-2">
+            <input id="adminLogoUrlInput" type="url" placeholder="Paste direct image URL or Google Drive share link" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-red-600" />
+            <button id="saveLogoBtn" type="button" class="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold shrink-0">Save</button>
+            <button id="clearLogoBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold shrink-0">Reset</button>
+          </div>
+        </div>
+        <p id="adminLogoStatus" class="text-[11px] text-slate-500">Supports direct links (.png / .jpg / .webp) and Google Drive share links (set to "Anyone with the link").</p>
+      </div>
+      <!-- Admin Manage Ads (Post & Video Ads) -->
+      <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-bold text-amber-900 uppercase">Sponsored Post &amp; Video Ads</label>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">Home Carousel</span>
+        </div>
+        <form id="adminAdForm" class="space-y-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="adTitle" type="text" required placeholder="Ad Title (e.g. Diwali Sale!)" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-amber-500" />
+            <select id="adType" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="image">Poster / Image Ad</option>
+              <option value="video">Video Ad (YouTube / MP4)</option>
+            </select>
+          </div>
+          <input id="adMediaUrl" type="url" placeholder="Paste Image URL, Google Drive link, or YouTube/MP4 link" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-amber-500" />
+          <div class="flex items-center gap-2">
+            <label for="adMediaFile" class="text-[11px] font-semibold text-amber-900 shrink-0">Or upload file:</label>
+            <input id="adMediaFile" type="file" accept="image/*,video/*" class="flex-1 min-w-0 text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-amber-200 file:text-amber-900 hover:file:bg-amber-300" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="adShopName" type="text" placeholder="Shop Name (optional)" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-amber-500" />
+            <input id="adPhone" type="tel" placeholder="Contact Phone (optional)" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <button type="submit" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">+ Publish Ad</button>
+        </form>
+        <div id="adminAdsList" class="space-y-2 max-h-48 overflow-y-auto"></div>
+      </div>
+      <div id="pendingList" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Ad Lightbox -->
+  <div id="adLightboxModal" class="fixed inset-0 z-[115] bg-black/90 hidden flex items-center justify-center p-4">
+    <div class="relative w-full max-w-2xl flex flex-col items-center gap-3">
+      <button type="button" data-close="adLightboxModal" class="absolute -top-10 right-0 w-9 h-9 rounded-full bg-white text-slate-900 font-bold flex items-center justify-center shadow-lg">✕</button>
+      <img id="adLightboxImg" src="" alt="Ad Poster" class="hidden max-h-[80vh] w-auto rounded-xl object-contain shadow-2xl" />
+      <iframe id="adLightboxVideo" src="" title="Ad Video" referrerpolicy="strict-origin-when-cross-origin" class="hidden w-full aspect-video rounded-xl bg-black shadow-2xl" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+      <video id="adLightboxMp4" src="" controls autoplay muted playsinline class="hidden w-full max-h-[80vh] rounded-xl bg-black shadow-2xl"></video>
+      <p id="adLightboxTitle" class="text-white text-sm font-semibold text-center"></p>
+    </div>
+  </div>
+
+  <!-- App Install Instructions Modal -->
+  <div id="installHelpModal" class="fixed inset-0 z-[116] bg-black/60 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900">Install Alangulam Connect</h3>
+        <button type="button" data-close="installHelpModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
+        <p class="font-semibold text-slate-800">On Android (Chrome):</p>
+        <p>Open this site in Chrome and tap <b>⋮</b>. Choose <b>Add to Home screen</b> or <b>Install and create shortcut</b>, then tap <b>Install</b>. If you only see <b>Create shortcut</b>, reload the page and try again.</p>
+        <p class="font-semibold text-slate-800 pt-1">On iPhone / iPad (Safari):</p>
+        <p>Tap <b>Share</b> → <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown, then tap <b>Add</b>.</p>
+      </div>
+      <button type="button" data-close="installHelpModal" class="w-full py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold">Got it</button>
+    </div>
+  </div>
+
+  <!-- Social Media Share Modal -->
+  <div id="shareAdModal" class="fixed inset-0 z-[115] bg-black/60 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900">Share this Ad</h3>
+        <button type="button" data-close="shareAdModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <p id="shareAdPreviewText" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5 leading-relaxed"></p>
+      <div class="grid grid-cols-3 gap-2.5 text-xs font-semibold">
+        <a id="shareWhatsappBtn" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.01c-.24.68-1.42 1.3-1.95 1.38-.5.07-1.13.11-1.83-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.51-.1.2-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/></svg>
+          <span>WhatsApp</span>
+        </a>
+        <a id="shareFacebookBtn" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.99 3.66 9.12 8.44 9.88v-6.99H7.9v-2.89h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.23.2 2.23.2v2.45h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.44 2.89h-2.34v6.99C18.34 21.12 22 16.99 22 12z"/></svg>
+          <span>Facebook</span>
+        </a>
+        <button id="shareInstagramBtn" type="button" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 transition">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25zM12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+          <span>Instagram</span>
+        </button>
+        <a id="shareTwitterBtn" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          <span>X / Twitter</span>
+        </a>
+        <a id="shareTelegramBtn" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+          <span>Telegram</span>
+        </a>
+        <button id="shareCopyBtn" type="button" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span>Copy Text</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================== CONFIG ==================
+    const DEFAULT_LOGO_URL = './icon-192.webp';
+    const STORAGE_KEYS = {
+      USER: 'alangulam_connect_user',
+      USERS: 'alangulam_connect_users',
+      LANG: 'alangulam_connect_lang',
+      LISTINGS: 'alangulam_connect_listings',
+      SAVED: 'alangulam_connect_saved',
+      LOGO: 'alangulam_connect_logo_url',
+      ADS: 'alangulam_connect_ads',
+      AD_LIKED: 'alangulam_connect_ad_liked'
+    };
+
+    const SECTIONS = [
+      { id: 'hospitals', en: 'Hospitals', ta: 'மருத்துவமனைகள்', icon: '🏥' },
+      { id: 'clinics', en: 'Clinics', ta: 'கிளினிக்குகள்', icon: '🩺' },
+      { id: 'medicals', en: 'Medicals & Pharmacies', ta: 'மருந்தகங்கள்', icon: '💊' },
+      { id: 'labs', en: 'Labs & Diagnostics', ta: 'ஆய்வகங்கள்', icon: '🔬' },
+      { id: 'wellness', en: 'Wellness Centers', ta: 'நல மையங்கள்', icon: '🌿' },
+      { id: 'eyecare', en: 'Eye Care & Opticals', ta: 'கண் மருத்துவம்', icon: '👓' },
+      { id: 'textiles', en: 'Textiles & Readymades', ta: 'ஜவுளி & ரெடிமேட்ஸ்', icon: '👕' },
+      { id: 'jewellery', en: 'Jewellery', ta: 'நகைக் கடைகள்', icon: '💍' },
+      { id: 'supermarkets', en: 'Supermarkets', ta: 'சூப்பர்மார்க்கெட்டுகள்', icon: '🛒' },
+      { id: 'grocery', en: 'Grocery Stores', ta: 'மளிகைக் கடைகள்', icon: '🧺' },
+      { id: 'mobiles', en: 'Mobile Shops', ta: 'மொபைல் கடைகள்', icon: '📱' },
+      { id: 'computers', en: 'Computer Shops', ta: 'கணினி கடைகள்', icon: '💻' },
+      { id: 'electricals', en: 'Electrical Shops', ta: 'எலக்ட்ரிக்கல் கடைகள்', icon: '💡' },
+      { id: 'hardware', en: 'Hardware Shops', ta: 'ஹார்டுவேர் கடைகள்', icon: '🔧' },
+      { id: 'furniture', en: 'Furniture Shops', ta: 'மரச்சாமான்கள்', icon: '🪑' },
+      { id: 'appliances', en: 'Home Appliances', ta: 'வீட்டு உபயோக பொருட்கள்', icon: '📺' },
+      { id: 'hotels', en: 'Hotels & Restaurants', ta: 'உணவகங்கள்', icon: '🍽️' },
+      { id: 'bakery', en: 'Bakery & Sweets', ta: 'பேக்கரி & இனிப்புகள்', icon: '🎂' },
+      { id: 'tea', en: 'Tea & Coffee Shops', ta: 'டீ & காபி கடைகள்', icon: '☕' },
+      { id: 'fruits', en: 'Fruit Shops', ta: 'பழக் கடைகள்', icon: '🍎' },
+      { id: 'vegetables', en: 'Vegetable Shops', ta: 'காய்கறி கடைகள்', icon: '🥬' },
+      { id: 'meat', en: 'Meat & Fish Shops', ta: 'இறைச்சி & மீன் கடைகள்', icon: '🍖' },
+      { id: 'fancy', en: 'Fancy & Gift Shops', ta: 'பேண்சி & பரிசு கடைகள்', icon: '🎁' },
+      { id: 'footwear', en: 'Footwear Shops', ta: 'காலணி கடைகள்', icon: '👟' },
+      { id: 'beauty', en: 'Beauty & Parlours', ta: 'அழகு நிலையங்கள்', icon: '💄' },
+      { id: 'salons', en: 'Salons', ta: 'சலூன்கள்', icon: '✂️' },
+      { id: 'tailoring', en: 'Tailoring Shops', ta: 'தையலகங்கள்', icon: '🧵' },
+      { id: 'automobile', en: 'Automobile Shops', ta: 'ஆட்டோமொபைல் கடைகள்', icon: '🚗' },
+      { id: 'twowheelers', en: 'Two-Wheeler Showrooms', ta: 'இருசக்கர வாகன ஷோரூம்கள்', icon: '🏍️' },
+      { id: 'printing', en: 'Printing & Xerox', ta: 'பிரிண்டிங் & ஜெராக்ஸ்', icon: '🖨️' },
+      { id: 'books', en: 'Book & Stationery Shops', ta: 'புத்தக & ஸ்டேஷனரி கடைகள்', icon: '📚' },
+      { id: 'flowers', en: 'Flower Shops', ta: 'பூக் கடைகள்', icon: '💐' },
+      { id: 'building', en: 'Building Materials', ta: 'கட்டுமான பொருட்கள்', icon: '🧱' },
+      { id: 'travels', en: 'Travel Agencies', ta: 'டிராவல் ஏஜென்சிகள்', icon: '🚌' },
+      { id: 'finance', en: 'Finance & Gold Loan', ta: 'நிதி & நகை கடன்', icon: '💰' },
+      { id: 'driving', en: 'Driving Schools & Training', ta: 'ஓட்டுநர் பயிற்சி மையங்கள்', icon: '🚘' },
+      { id: 'gaming', en: 'Gaming Zones', ta: 'கேமிங் மையங்கள்', icon: '🎮' },
+      { id: 'agriculture', en: 'Agriculture', ta: 'விவசாயம் & உரக் கடைகள்', icon: '🌾' },
+      { id: 'courier', en: 'Courier Services', ta: 'கூரியர் சேவைகள்', icon: '📦' },
+      { id: 'gas', en: 'Gas Agencies', ta: 'கேஸ் ஏஜென்சிகள்', icon: '🔥' },
+      { id: 'photography', en: 'Photography Studios', ta: 'புகைப்பட நிலையங்கள்', icon: '📸' },
+      { id: 'repair', en: 'Repair Services', ta: 'பழுதுபார்ப்பு சேவைகள்', icon: '🛠️' },
+      { id: 'ricemills', en: 'Rice & Flour Mills', ta: 'அரிசி & மாவு ஆலைகள்', icon: '🏭' }
+    ];
+
+    const DEFAULT_LISTINGS = [
+      // Hospitals
+      { id: 'h-gov', name: 'Government Hospital', category: 'hospitals', phones: '04633 270 442', address: 'SH 40, Alangulam', hours: 'Open 24 hours', status: 'approved' },
+      { id: 'h-varam', name: 'Varam Hospital', category: 'hospitals', phones: '098846 70533', address: 'Jothi Nagar, TMB Bank Road', hours: 'Closes 10:30 PM', status: 'approved' },
+      { id: 'h-rk', name: 'RK Hospital', category: 'hospitals', phones: '091508 96002', address: '682, near Tenkasi Road', hours: 'Open 24 hours', status: 'approved' },
+      { id: 'h-joseph', name: 'Joseph Hospital, Alangulam', category: 'hospitals', phones: '04633 272 100', address: 'FFC St, Alangulam', hours: 'Closes 12 AM', status: 'approved' },
+      { id: 'h-jayalakshmi', name: 'Jayalakshmi Multi Speciality Hospital', category: 'hospitals', phones: '04633 270 155', address: 'Col. David Square, Opp. New Bus Stand', hours: 'Open 24 hours', status: 'approved' },
+      { id: 'h-sriram', name: 'SRI RAM HOSPITAL', category: 'hospitals', phones: '04633 272 700', address: '549 B, Ninth Street', hours: 'Closes 12 AM', status: 'approved' },
+      { id: 'h-vasantham', name: 'Vasantham Hospital (Dr. Ramesh MD)', category: 'hospitals', phones: '04633 270 444', address: 'Tenkasi - Tirunelveli Rd', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'h-msm', name: 'MSM HOSPITAL (MSM மருத்துவமனை)', category: 'hospitals', phones: '095972 89819', address: 'Ambai Rd', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'h-mani', name: 'MANI HOSPITAL', category: 'hospitals', phones: '098421 70545', address: '576/A Main Road, Opp. Union Office', hours: 'Open 24 hours', status: 'approved' },
+      { id: 'h-jeyaram', name: 'Jeyaram Hospital', category: 'hospitals', phones: '04633 270 273', address: 'Alangulam', hours: '', status: 'approved' },
+      { id: 'h-rani', name: 'RANI HOSPITAL', category: 'hospitals', phones: '', address: 'Alangulam', hours: '', status: 'approved' },
+      { id: 'h-ayurveda', name: 'Alangulam Ayurveda and Naturopathy Hospital', category: 'hospitals', phones: '085477 28878', address: 'Thuthikulam - Sivalingapuram', hours: 'Opens 9 AM', status: 'approved' },
+      { id: 'h-diravidamani', name: 'DR DIRAVIDAMANI DR.SENTHIL KUMARAN', category: 'hospitals', phones: '', address: 'Tenkasi Rd', hours: '9 AM - 8 PM', status: 'approved' },
+      { id: 'h-phc', name: 'PRIMARY HEALTH CENTRE', category: 'hospitals', phones: '080159 19001', address: 'VF8R+FM3, SH 40', hours: 'Open 24 hours', status: 'approved' },
+      { id: 'h-sagayamadha', name: 'SAGAYAMADHA SIDDHA SPECIALITY CENTRE', category: 'hospitals', phones: '094866 57495', address: 'Alangulam', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'h-jeyaram-dental', name: 'Jeyaram hospital and dental clinic', category: 'hospitals', phones: '', address: 'Alangulam', hours: 'Opens 9 AM Sun', status: 'approved' },
+      { id: 'h-bharathi-siddha', name: 'Bharathi Siddha Maruthuvamanai', category: 'hospitals', phones: '', address: 'VF9W+597, Alangulam', hours: '', status: 'approved' },
+      { id: 'h-sakthi', name: 'Sakthi Hospital', category: 'hospitals', phones: '080123 15848', address: 'VF8V+JGQ, Alangulam', hours: 'Closes 10 PM', status: 'approved' },
+      { id: 'h-pp-ortho', name: 'PP ortho care', category: 'hospitals', phones: '', address: 'VF9R+CMQ, Alangulam', hours: '', status: 'approved' },
+      { id: 'h-gov-vet', name: 'Government Veterinary Hospital, Alangulam', category: 'hospitals', phones: '', address: 'VF8R+XJ4, Annanagar', hours: '', status: 'approved' },
+      { id: 'h-community', name: 'Community Hospital', category: 'hospitals', phones: '', address: 'SH-39, Tirunelveli Sengottai Kollam Rd', hours: 'Opens 9 AM Sun', status: 'approved' },
+      { id: 'h-isaac-dental', name: 'Isaac Hospital Dental and Maxillofacial Clinic', category: 'hospitals', phones: '099627 91718', address: 'Nallur Rd, near vegetable market', hours: '', status: 'approved' },
+      // Clinics
+      { id: 'c-prem', name: "Prem's Health Care", category: 'clinics', phones: '094436 70642', address: 'Tenkasi Main Rd', hours: 'Open 24 hours', status: 'approved' },
+      { id: 'c-aaron', name: "Dr Aaron's Advanced Dental Clinics", category: 'clinics', phones: '097905 58402', address: '165/2, Ambai Rd', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'c-arul-dental', name: 'Arul Dental Clinic', category: 'clinics', phones: '096590 40304', address: 'Ambai Rd', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'c-sumith', name: 'Dr.Sumith Health Care', category: 'clinics', phones: '080565 67429', address: 'Natarajar Sannathi Street', hours: 'Closes 10:30 PM', status: 'approved' },
+      { id: 'c-dr', name: 'DR Clinic', category: 'clinics', phones: '', address: '12/F, Thuthikulam Road', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'c-subalakshmi', name: 'Subalakshmi Poly Clinic', category: 'clinics', phones: '099428 67221', address: 'New Bus Stand, 4/A1, 1st Lane, Anna Nagar', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'c-bright', name: 'BRIGHT Health care', category: 'clinics', phones: '', address: 'VF9W+53Q, RC Street', hours: '9 AM - 8 PM', status: 'approved' },
+      { id: 'c-deepika-dental', name: 'Deepika Dental Care', category: 'clinics', phones: '096777 06130', address: 'Ambai Rd 1st St', hours: 'Closes 8:30 PM', status: 'approved' },
+      { id: 'c-malar-physio', name: 'Malar Physiotherapy clinic', category: 'clinics', phones: '098420 47488', address: 'Tenkasi Main Rd, opp. New Bus Stand', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'c-divya-physio', name: 'Divya Physio Clinic', category: 'clinics', phones: '099448 19122', address: 'TPV Road, opp. New Bus Stand', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'c-as', name: 'A S CLINIC', category: 'clinics', phones: '', address: 'VF9V+4JP, Alangulam', hours: '', status: 'approved' },
+      { id: 'c-tamilvani-ent', name: 'Tamilvani Ent clinic Dr velavan', category: 'clinics', phones: '081227 91401', address: 'Main Road, Alangulam', hours: 'Opens 10 AM Mon', status: 'approved' },
+      { id: 'c-skin', name: 'Skin clinic', category: 'clinics', phones: '', address: 'Perumal Kovil St, Tirunelveli Rd, opp. BSNL office', hours: '', status: 'approved' },
+      { id: 'c-sri-velan', name: 'SRI VELAN CLINIC', category: 'clinics', phones: '086757 40934', address: 'C & 626, D TMV Building, Tirunelveli Rd', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'c-dhanushri', name: 'Dhanushri Clinic', category: 'clinics', phones: '', address: 'Main Road Pudupatti', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'c-krishna-dental', name: 'Krishna Dental Clinic', category: 'clinics', phones: '', address: 'VF8W+V4C, Alangulam', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'c-selvi-homeo', name: 'SELVI HOMEOPATHY CLINIC', category: 'clinics', phones: '', address: 'Pillayar Kovil St', hours: 'Opens 10 AM Sun', status: 'approved' },
+      { id: 'c-rs-siddha', name: 'R S Siddha Clinic', category: 'clinics', phones: '099447 35123', address: 'Anna Nagar 3rd Street', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'c-thaya-holistic', name: 'Thaya Holistic Clinic, Keelarajakularaman', category: 'clinics', phones: '', address: 'Alangulam Road', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'c-kingsen-dental', name: 'Dr. Kingsen Blessly Isaac - Dentist', category: 'clinics', phones: '', address: "Dr. Noel Davidson's Clinic", hours: 'Opens 10 AM Sun', status: 'approved' },
+      // Medicals
+      { id: 'm-elango', name: 'Elango Medicals', category: 'medicals', phones: '', address: '6, Ambai Rd 1st St', hours: 'Closes 10 PM', status: 'approved' },
+      { id: 'm-apollo', name: 'Apollo Pharmacy Alangulam', category: 'medicals', phones: '090808 25167', address: '468, Lakshmi Vilas Building, Tenkasi Rd', hours: 'Closes 11 PM', status: 'approved' },
+      { id: 'm-prakash', name: 'Prakash Medical', category: 'medicals', phones: '090957 90534', address: 'Tenkasi Rd', hours: 'Closes 11 PM', status: 'approved' },
+      { id: 'm-mrtv', name: 'MRTV Medicals', category: 'medicals', phones: '098940 12351', address: 'SH-39, Tenkasi Rd', hours: 'Closes 10 PM', status: 'approved' },
+      { id: 'm-thamizhvani', name: 'Thamizhvani Medicals', category: 'medicals', phones: '', address: 'VF8W+G78, Alangulam', hours: '', status: 'approved' },
+      { id: 'm-mariya', name: 'Mariya Medicals', category: 'medicals', phones: '098431 17362', address: '122, Kulamangalam Main Rd', hours: 'Closes 10:30 PM', status: 'approved' },
+      { id: 'm-pmbi', name: 'PRADHAN MANTRI BARATHIYA JAN AAUSHDI KENDRA (PMBI)', category: 'medicals', phones: '', address: '679, Tenkasi - Tirunelveli Rd', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'm-janaushadhi', name: 'JAN AUSHADHI MEDICAL', category: 'medicals', phones: '', address: 'VF8X+F87, RC Church St', hours: '', status: 'approved' },
+      { id: 'm-devi', name: 'Devi Medical', category: 'medicals', phones: '094860 42223', address: 'Tenkasi Rd', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'm-mudhalvar', name: 'MUDHALVAR MARUNTHAGAM ALANGULAM', category: 'medicals', phones: '', address: 'Bus stand, Main Rd, opp. TPV salai', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'm-arul', name: 'Arul Medicals ;Alangulam', category: 'medicals', phones: '098435 02308', address: 'Alangulam', hours: '', status: 'approved' },
+      { id: 'm-amirtha', name: 'AMIRTHA MEDICALS', category: 'medicals', phones: '094435 51919', address: 'Tenkasi Rd', hours: '', status: 'approved' },
+      { id: 'm-cooperative', name: 'CO OPERATIVE MEDICAL', category: 'medicals', phones: '', address: 'VF8W+Q98, Alangulam', hours: '', status: 'approved' },
+      { id: 'm-medplus', name: 'MedPlus Pottalpudur Exp', category: 'medicals', phones: '089259 02170', address: 'Ground Floor, Shop No.3, Tenkasi Rd', hours: 'Closes 11 PM', status: 'approved' },
+      { id: 'm-ks', name: 'KS MEDICAL', category: 'medicals', phones: '080568 01336', address: 'Ambai Rd', hours: '', status: 'approved' },
+      { id: 'm-pmpjk', name: 'PMPJK MEDICAL', category: 'medicals', phones: '090952 67979', address: '14/3 RC Church Rd', hours: '', status: 'approved' },
+      { id: 'm-thiruppathi', name: 'THIRUPPATHI MEDICALS', category: 'medicals', phones: '099653 36453', address: '7/52, Main Road', hours: '', status: 'approved' },
+      { id: 'm-dsv', name: 'DSV MEDICALS', category: 'medicals', phones: '095788 25438', address: '97A, Nanthavakinaru St', hours: '', status: 'approved' },
+      { id: 'm-gayathri', name: 'GAYATHRI MEDICALS', category: 'medicals', phones: '07397 443 148', address: '85/J, Market Main Road', hours: '', status: 'approved' },
+      { id: 'm-nilaa', name: 'Nilaa medicals', category: 'medicals', phones: '', address: '101/D, Ramnagar Road', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'm-selva', name: 'Selva Medical', category: 'medicals', phones: '097871 86821', address: 'VF7W+H28, Ambai Rd', hours: '', status: 'approved' },
+      { id: 'm-skymax', name: 'Skymax Medical Polyclinic & Labtu', category: 'medicals', phones: '', address: 'Alangulam', hours: '', status: 'approved' },
+      { id: 'm-pon', name: 'PON PHARMA', category: 'medicals', phones: '099652 44188', address: '6/19, Emarajan Kovil Street', hours: 'Closes 10 PM', status: 'approved' },
+      { id: 'm-murugan', name: 'Murugan Medicals', category: 'medicals', phones: '', address: 'Tenkasi Rd, Alangulam', hours: '', status: 'approved' },
+      { id: 'm-jeya', name: 'Jeya Medicals', category: 'medicals', phones: '093600 46508', address: '7/468-8, Uthumalai Road', hours: 'Closes 10 PM', status: 'approved' },
+      { id: 'm-tamilvani', name: 'Tamilvani Medicals', category: 'medicals', phones: '', address: 'Alangulam, Tamil Nadu 627851', hours: '', status: 'approved' },
+      // Labs, Wellness, Eye Care
+      { id: 'l-velan', name: 'VELAN LAB AND SCANS', category: 'labs', phones: '097897 08460', address: 'VSA Complex, Ambai Rd', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'l-medall', name: 'Medall Diagnostics', category: 'labs', phones: '075501 77777', address: 'MRTV Complex, 423 Tenkasi Rd', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'l-apollo247', name: 'Apollo 24|7 Lab Test | Alangulam', category: 'labs', phones: '080 4557 2851', address: '468, Lakshmi Vilas Building, Tenkasi Rd', hours: 'Closes 11 PM', status: 'approved' },
+      { id: 'l-nanthitha', name: "Dr Nanthitha's women and Fetal medicine centre", category: 'labs', phones: '095141 50606', address: '1st floor, Jothi Nagar, 549 1/3, 9th street', hours: 'Opens 8 AM Mon', status: 'approved' },
+      { id: 'l-smarts', name: 'SMARTS PHARMA', category: 'labs', phones: '', address: 'Alangulam', hours: 'Closes 12 AM', status: 'approved' },
+      { id: 'l-sendhur', name: 'Sendhur Laboratory', category: 'labs', phones: '', address: 'VF8W+86G, Ambai Rd', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'w-mala', name: 'MALA WELLNESS CENTRE', category: 'wellness', phones: '085088 29221', address: 'KTS Complex, 202 RC Church St', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'e-aravind', name: 'Aravind Vision Centre - Alangulam', category: 'eyecare', phones: '04633 210 414', address: 'Anna Nagar 3rd St, Opp. Women Police Station', hours: 'Opens 9 AM', status: 'approved' },
+      { id: 'e-jesie', name: 'Jesie Opticals & Eye Clinic', category: 'eyecare', phones: '094434 18518', address: 'Alangulam', hours: 'Closes 8:30 PM', status: 'approved' },
+      { id: 'e-royal', name: 'Royal Opticals Optometry eye clinic', category: 'eyecare', phones: '', address: '12, Ambai Rd, next to Selvarani Pattumahal', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'e-mithra', name: 'MITHRA EYE CARE OPTICALS', category: 'eyecare', phones: '097877 77025', address: '8/372, Tenkasi - Tirunelveli Rd, opp. Kamarajar statue', hours: 'Closes 8:30 PM', status: 'approved' },
+      // Other sections
+      { id: 't-queens', name: 'Queens Tailor Shop', category: 'tailoring', phones: '090036 35488', address: '9/5b Anna Nagar 1st Street, Tenkasi Rd', hours: '', status: 'approved' },
+      { id: 'b-meenakshi', name: 'Sri Meenakshi ayyankar bakery', category: 'bakery', phones: '063793 88793', address: 'KMA Complex, 13/486 L, Tenkasi Rd', hours: 'Open 24 hours', status: 'approved' },
+      { id: 'g-lifex', name: 'Life x gaming zone', category: 'gaming', phones: '063814 83197', address: 'Anita Complex, 205 Tenkasi Rd', hours: 'Closes 10 PM', status: 'approved' },
+      { id: 'mb-tamilvani', name: 'Tamil vani mobile service', category: 'mobiles', phones: '', address: 'VF8W+G7C, Alangulam', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'bp-paavai', name: 'Paavai Beauty Parlour & Makeover', category: 'beauty', phones: '', address: '1st Floor, Arul Medical, opp. New Bus Stand', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'd-barani', name: 'Barani Driver Training Centre & Kalvi Nilayam', category: 'driving', phones: '094433 76019', address: '2nd Floor, Tamilvani Medical', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'f-manappuram', name: 'Manappuram Finance Limited – Gold Loan', category: 'finance', phones: '080 4492 5870', address: 'Vallinayakam Complex, 506/C Tenkasi Rd', hours: 'Opens 9:30 AM Mon', status: 'approved' },
+      // Textiles & Readymades
+      { id: 'tx-saaral', name: 'Saaral Textile (Wholesale & Retail)', category: 'textiles', phones: '098655 71580', address: 'Main Road, opposite to new Bus stand', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'tx-karthika', name: 'Karthika Silks & Readymade & Supermarket', category: 'textiles', phones: '084286 12818', address: '583/A, Tenkasi Rd', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'tx-selvarani', name: 'Selvarani Pattu Jawli & Readymade', category: 'textiles', phones: '1800 425 0838', address: '10/1-3 Ambai Road, Alangulam', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'tx-aarthy', name: 'Aarthy Pattu & Readymades', category: 'textiles', phones: '', address: '450-A Main Road Alangulam', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'tx-mmv', name: 'MMV AMIRTHAM JAWLI & READY MADES', category: 'textiles', phones: '063741 06862', address: '8/42 NATHAM MARIYAMMAN KOVIL STREET', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'tx-bharani', name: 'Bharani Textiles', category: 'textiles', phones: '04633 271 497', address: 'VF8W+G78, Alangulam', hours: 'Closes 9:30 PM', status: 'approved' },
+      { id: 'tx-ponnarasi', name: 'PONNARASI TEXTILES', category: 'textiles', phones: '090030 08887', address: '558, opposite ALANGULAM', hours: 'Closes 10 PM', status: 'approved' },
+      { id: 'tx-theysinghrajan', name: 'N.T.Theysinghrajan Textiles', category: 'textiles', phones: '096002 01201', address: 'Swammai Sannathi St', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'tx-uturn', name: 'U Turn Mens Clothing', category: 'textiles', phones: '072997 47358', address: '46, Ambai Rd', hours: 'Closes 10 PM', status: 'approved' },
+      { id: 'tx-selvi-silks', name: 'Selvi Silks', category: 'textiles', phones: '095970 34164', address: 'VF8W+GGR, SH 39', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'tx-devi', name: 'Devi Jawly And Readymade', category: 'textiles', phones: '080700 60540', address: '5/H, Thothikulam Road', hours: '', status: 'approved' },
+      { id: 'tx-queens-sarees', name: 'Queens Readymades & Sarees', category: 'textiles', phones: '099658 59603', address: '6, Ambai Rd 1st St', hours: 'Permanently closed', status: 'approved' },
+      { id: 'tx-boysworld', name: 'BOYSWORLD MENS WEAR', category: 'textiles', phones: '', address: '153 B1, First floor, Ambai Rd', hours: 'Temporarily closed', status: 'approved' },
+      { id: 'tx-vasantham-sarees', name: 'Vasantham Sarees', category: 'textiles', phones: '', address: 'Alangulam', hours: 'Temporarily closed', status: 'approved' },
+      { id: 'tx-style-look', name: "Style look Men's Wear", category: 'textiles', phones: '093613 56470', address: 'Ambai Rd', hours: 'Closes 10 PM', status: 'approved' },
+      { id: 'tx-brocode', name: 'BROCODE MENSWEAR', category: 'textiles', phones: '063810 37865', address: '13/129, RC Church St', hours: 'Open 24 hours', status: 'approved' },
+      { id: 'tx-an-mart', name: 'A N Mart', category: 'textiles', phones: '', address: '554, Tenkasi Rd', hours: 'Opens 10 AM Mon', status: 'approved' },
+      { id: 'tx-remi', name: 'Remi Tex', category: 'textiles', phones: '', address: 'VF9V+FP9, Church Street', hours: '', status: 'approved' },
+      { id: 'tx-leonis', name: "Leonis Men's Wear", category: 'textiles', phones: '084259 21537', address: '1st floor, Amman Workshop Building, Ambai Rd', hours: 'Closes 10 PM', status: 'approved' },
+      { id: 'tx-rosy', name: 'Rosy Women’s', category: 'textiles', phones: '080042 54343', address: '9, Ambai Rd', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'tx-pauls', name: "Paul's Fashion", category: 'textiles', phones: '063827 12475', address: '174,4, 12, Ambai Rd', hours: '', status: 'approved' },
+      { id: 'tx-vijayakala', name: 'VIJAYAKALA jauli stores', category: 'textiles', phones: '094431 12692', address: 'VF8W+PJ6, Alangulam', hours: 'Closes 2 AM', status: 'approved' },
+      { id: 'tx-brofit', name: 'BROFIT MENSWEAR', category: 'textiles', phones: '093425 02096', address: 'D/5, Water tank, 14/66, opposite Ambai Road', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'tx-akshaya', name: 'Akshaya Tirupur cotton mela', category: 'textiles', phones: '086681 91089', address: 'bus stand, Tenkasi Rd, opposite Alangulam', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'tx-morattu', name: "Morattu Single Men's Wear", category: 'textiles', phones: '097513 54276', address: 'Main Road', hours: 'Closes 8 PM', status: 'approved' },
+      { id: 'tx-unique-style', name: 'UNIQUE STYLE', category: 'textiles', phones: '063837 01018', address: 'AST COMPLEX, 114/5, Ambai Rd', hours: '', status: 'approved' },
+      { id: 'tx-meenakshi-silks', name: 'Sri Meenakshi silks', category: 'textiles', phones: '', address: 'Alangulam', hours: '', status: 'approved' },
+      { id: 'tx-kanish', name: 'Kanish Design Studio', category: 'textiles', phones: '', address: 'First floor, No. 19C1, Ambai Rd, opposite DMM', hours: '', status: 'approved' },
+      { id: 'tx-asp-bass', name: 'ASP BASS COLLECTION SHIRTS', category: 'textiles', phones: '098942 73308', address: '5, Alangulam', hours: '', status: 'approved' },
+      { id: 'tx-dasan', name: 'Dasan & son', category: 'textiles', phones: '094433 74216', address: 'No 39, mariyamman kovil st, SH 39', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'tx-manova', name: 'MANOVA COTTONS', category: 'textiles', phones: '099767 70231', address: '11/41F Ambai To Main Road', hours: '', status: 'approved' },
+      { id: 'tx-abi-digital', name: 'ABI DIGITAL', category: 'textiles', phones: '098425 90345', address: '1/77, Main Road', hours: '', status: 'approved' },
+      { id: 'tx-minmini', name: 'Minmini', category: 'textiles', phones: '074184 84487', address: '250, Main Road', hours: 'Closes 9 PM', status: 'approved' },
+      { id: 'tx-gengarajan', name: 'N. T. Gengarajan silks and readymades', category: 'textiles', phones: '', address: 'VGC8+8M7, Alangulam', hours: 'Closes 8:30 PM', status: 'approved' },
+      { id: 'tx-mohana', name: 'Mohana Textiles', category: 'textiles', phones: '089396 52105', address: 'Ambai Rd', hours: '', status: 'approved' },
+      { id: 'tx-sera-tex', name: 'செரா டெக்ஸ்', category: 'textiles', phones: '080988 03838', address: 'Alangulam', hours: '', status: 'approved' },
+      { id: 'tx-annam-lycra', name: 'Annam Lycra Brand Clothes', category: 'textiles', phones: '', address: 'no 12, Sindu borewell, 678 D, main road, opposite Bharat Petroleum', hours: '', status: 'approved' },
+      { id: 'tx-venba', name: 'Venba Dressess', category: 'textiles', phones: '', address: 'VF8W+J4Q, Ambai Rd', hours: 'Temporarily closed', status: 'approved' },
+      { id: 'tx-magizh', name: 'magizh silk', category: 'textiles', phones: '', address: '2nd St', hours: 'Temporarily closed', status: 'approved' }
+    ];
+
+    const state = {
+      user: JSON.parse(localStorage.getItem(STORAGE_KEYS.USER) || 'null'),
+      users: JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]'),
+      lang: localStorage.getItem(STORAGE_KEYS.LANG) || 'en',
+      listings: JSON.parse(localStorage.getItem(STORAGE_KEYS.LISTINGS) || 'null') || DEFAULT_LISTINGS,
+      ads: JSON.parse(localStorage.getItem(STORAGE_KEYS.ADS) || '[]'),
+      likedAds: JSON.parse(localStorage.getItem(STORAGE_KEYS.AD_LIKED) || '[]'),
+      activeSection: 'all',
+      searchQuery: ''
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(url, allowDataMedia = false) {
+      const clean = String(url || '').trim();
+      if (!clean) return '';
+      if (/^https?:\/\//i.test(clean)) return clean;
+      if (clean.startsWith('./') || clean.startsWith('/')) return clean;
+      if (allowDataMedia && /^data:(image|video)\//i.test(clean)) return clean;
+      return '';
+    }
+
+    function normalizeImageUrl(url) {
+      const clean = safeUrl(url, true);
+      if (!clean) return '';
+      const driveMatch = clean.match(/drive\.google\.com\/file\/d\/([^/]+)/i) ||
+                         clean.match(/drive\.google\.com\/open\?id=([^&]+)/i) ||
+                         clean.match(/drive\.google\.com\/uc\?.*id=([^&]+)/i);
+      if (driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveMatch[1])}&sz=w400`;
+      }
+      return clean;
+    }
+
+    function applyLogoUrl(url) {
+      const directUrl = normalizeImageUrl(url) || DEFAULT_LOGO_URL;
+      const statusEl = document.getElementById('adminLogoStatus');
+      const targets = [
+        ['authLogoImg', 'authLogoFallback'],
+        ['headerLogoImg', 'headerLogoFallback'],
+        ['adminLogoPreview', 'adminLogoPreviewFallback'],
+        ['splashLogoImg', 'splashLogoFallback']
+      ];
+      targets.forEach(([imgId, fbId]) => {
+        const img = document.getElementById(imgId);
+        const fb = document.getElementById(fbId);
+        if (!img || !fb) return;
+        img.onerror = () => {
+          img.classList.add('hidden');
+          fb.classList.remove('hidden');
+          if (statusEl && imgId === 'adminLogoPreview') {
+            statusEl.textContent = 'Could not load image. Make sure it is a direct image URL or a public Google Drive link.';
+            statusEl.className = 'text-[11px] text-red-600 font-medium';
+          }
+        };
+        img.onload = () => {
+          img.classList.remove('hidden');
+          fb.classList.add('hidden');
+          if (statusEl && imgId === 'adminLogoPreview') {
+            statusEl.textContent = 'Logo loaded successfully!';
+            statusEl.className = 'text-[11px] text-emerald-600 font-medium';
+          }
+        };
+        img.src = directUrl;
+      });
+    }
+
+    function saveListings() {
+      localStorage.setItem(STORAGE_KEYS.LISTINGS, JSON.stringify(state.listings));
+    }
+
+    function saveAds() {
+      localStorage.setItem(STORAGE_KEYS.ADS, JSON.stringify(state.ads));
+    }
+
+    function saveLikedAds() {
+      localStorage.setItem(STORAGE_KEYS.AD_LIKED, JSON.stringify(state.likedAds));
+    }
+
+    function saveUsers() {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(state.users));
+    }
+
+    function ensureAdStats(ad) {
+      if (typeof ad.views !== 'number') ad.views = 0;
+      if (typeof ad.likes !== 'number') ad.likes = 0;
+      if (typeof ad.shares !== 'number') ad.shares = 0;
+      return ad;
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function getYouTubeEmbedUrl(url) {
+      const s = String(url || '').trim();
+      const m = s.match(/(?:youtube\.com\/(?:watch\?.*?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
+      return m && m[1] ? `https://www.youtube.com/embed/${m[1]}?autoplay=1&mute=1&rel=0&playsinline=1&controls=1` : '';
+    }
+
+    function normalizeVideoUrl(url) {
+      const clean = safeUrl(url, true);
+      if (!clean) return '';
+      const driveMatch = clean.match(/drive\.google\.com\/file\/d\/([^/]+)/i) ||
+                         clean.match(/drive\.google\.com\/open\?id=([^&]+)/i) ||
+                         clean.match(/drive\.google\.com\/uc\?.*id=([^&]+)/i);
+      if (driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveMatch[1])}`;
+      }
+      return clean;
+    }
+
+    function openAdLightbox(ad) {
+      const modal = document.getElementById('adLightboxModal');
+      const lbImg = document.getElementById('adLightboxImg');
+      const lbVid = document.getElementById('adLightboxVideo');
+      const lbMp4 = document.getElementById('adLightboxMp4');
+      const lbTitle = document.getElementById('adLightboxTitle');
+      if (!modal) return;
+
+      lbImg.classList.add('hidden');
+      lbVid.classList.add('hidden');
+      lbMp4.classList.add('hidden');
+      lbVid.src = '';
+      lbMp4.pause();
+      lbMp4.src = '';
+
+      if (ad.type === 'video') {
+        const yt = getYouTubeEmbedUrl(ad.mediaUrl);
+        if (yt) {
+          lbVid.src = yt;
+          lbVid.classList.remove('hidden');
+        } else {
+          lbMp4.src = normalizeVideoUrl(ad.mediaUrl);
+          lbMp4.classList.remove('hidden');
+          lbMp4.play().catch(() => {});
+        }
+      } else {
+        lbImg.src = normalizeImageUrl(ad.mediaUrl);
+        lbImg.classList.remove('hidden');
+      }
+
+      lbTitle.textContent = ad.shopName ? `${ad.title} — ${ad.shopName}` : ad.title;
+      modal.classList.remove('hidden');
+    }
+
+    function renderAdsCarousel() {
+      const section = document.getElementById('adsSection');
+      const box = document.getElementById('adsCarousel');
+      if (!section || !box) return;
+      if (!state.ads || !state.ads.length) {
+        section.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      section.classList.remove('hidden');
+
+      if (!window.__viewedAdIds) window.__viewedAdIds = new Set();
+      let viewsUpdated = false;
+      state.ads.forEach(ad => {
+        ensureAdStats(ad);
+        if (!window.__viewedAdIds.has(ad.id)) {
+          ad.views += 1;
+          window.__viewedAdIds.add(ad.id);
+          viewsUpdated = true;
+        }
+      });
+      if (viewsUpdated) saveAds();
+
+      box.innerHTML = state.ads.map(ad => {
+        const cleanPhone = (ad.phone || '').replace(/\D/g, '');
+        const waPhone = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
+        const isLiked = state.likedAds.includes(ad.id);
+        let mediaHtml = '';
+        if (ad.type === 'video') {
+          const yt = getYouTubeEmbedUrl(ad.mediaUrl);
+          if (yt) {
+            mediaHtml = `<iframe src="${escapeHtml(yt)}" title="${escapeHtml(ad.title)}" referrerpolicy="strict-origin-when-cross-origin" class="w-full aspect-video bg-black" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+          } else {
+            mediaHtml = `<video src="${escapeHtml(normalizeVideoUrl(ad.mediaUrl))}" autoplay muted loop controls playsinline class="w-full max-h-72 bg-black object-contain"></video>`;
+          }
+        } else {
+          const imgSrc = normalizeImageUrl(ad.mediaUrl);
+          mediaHtml = `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(ad.title)}" data-full-ad="${escapeHtml(ad.id)}" referrerpolicy="no-referrer" class="w-full max-h-72 object-contain bg-slate-900 cursor-zoom-in" title="Tap to view full poster" />`;
+        }
+        return `
+          <div class="snap-start shrink-0 w-72 sm:w-80 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+            <div class="relative bg-slate-900 flex items-center justify-center">
+              ${mediaHtml}
+              <span class="absolute top-2 left-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-black/70 text-amber-300 pointer-events-none">Ad · ${ad.type === 'video' ? 'Video' : 'Poster'}</span>
+            </div>
+            <div class="p-3 flex flex-col justify-between flex-1 gap-2">
+              <div>
+                <div class="font-bold text-slate-900 text-sm leading-snug line-clamp-2">${escapeHtml(ad.title)}</div>
+                ${ad.shopName ? `<div class="text-xs text-slate-500 mt-0.5 truncate">${escapeHtml(ad.shopName)}</div>` : ''}
+                ${ad.type === 'video' ? `<button type="button" data-play-ad="${escapeHtml(ad.id)}" class="mt-2 w-full py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">▶ Play Video</button>` : ''}
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-xs">
+                <span class="text-slate-500 font-medium flex items-center gap-1" title="Views">
+                  <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5S21.75 12 21.75 12s-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span>${ad.views}</span>
+                </span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-like-ad="${escapeHtml(ad.id)}" class="px-2.5 py-1 rounded-lg border font-semibold transition flex items-center gap-1 ${isLiked ? 'bg-rose-50 border-rose-200 text-rose-600' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'}" title="Like">
+                    <svg class="w-3.5 h-3.5" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>
+                    <span>${ad.likes}</span>
+                  </button>
+                  <button type="button" data-share-ad="${escapeHtml(ad.id)}" class="px-2.5 py-1 rounded-lg border bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold transition flex items-center gap-1" title="Share">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"/></svg>
+                    <span>${ad.shares}</span>
+                  </button>
+                </div>
+              </div>
+              ${cleanPhone ? `
+                <div class="flex items-center gap-2 pt-1.5 border-t border-slate-100">
+                  <a href="tel:${cleanPhone}" class="flex-1 text-center py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold">Call</a>
+                  <a href="https://wa.me/${waPhone}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">WhatsApp</a>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      box.querySelectorAll('[data-full-ad]').forEach(img => {
+        img.addEventListener('click', () => {
+          const ad = state.ads.find(a => a.id === img.dataset.fullAd);
+          if (ad) openAdLightbox(ad);
+        });
+      });
+
+      box.querySelectorAll('[data-play-ad]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ad = state.ads.find(a => a.id === btn.dataset.playAd);
+          if (ad) openAdLightbox(ad);
+        });
+      });
+
+      box.querySelectorAll('[data-like-ad]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.likeAd;
+          const ad = state.ads.find(a => a.id === id);
+          if (!ad) return;
+          ensureAdStats(ad);
+          const idx = state.likedAds.indexOf(id);
+          if (idx === -1) {
+            state.likedAds.push(id);
+            ad.likes += 1;
+          } else {
+            state.likedAds.splice(idx, 1);
+            ad.likes = Math.max(0, ad.likes - 1);
+          }
+          saveLikedAds();
+          saveAds();
+          renderAdsCarousel();
+        });
+      });
+
+      box.querySelectorAll('[data-share-ad]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.shareAd;
+          const ad = state.ads.find(a => a.id === id);
+          if (!ad) return;
+          openShareModal(ad);
+        });
+      });
+    }
+
+    function openShareModal(ad) {
+      const shareText = `${ad.title}${ad.shopName ? ' — ' + ad.shopName : ''}${ad.phone ? ' (Call: ' + ad.phone + ')' : ''} | Alangulam Connect`;
+      const shareUrl = window.location.href;
+      const encodedText = encodeURIComponent(shareText);
+      const encodedUrl = encodeURIComponent(shareUrl);
+
+      const recordShare = () => {
+        ensureAdStats(ad);
+        ad.shares += 1;
+        saveAds();
+        renderAdsCarousel();
+      };
+
+      document.getElementById('shareAdPreviewText').textContent = shareText;
+      const waBtn = document.getElementById('shareWhatsappBtn');
+      const fbBtn = document.getElementById('shareFacebookBtn');
+      const twBtn = document.getElementById('shareTwitterBtn');
+      const tgBtn = document.getElementById('shareTelegramBtn');
+
+      waBtn.href = `https://wa.me/?text=${encodeURIComponent(shareText + ' ' + shareUrl)}`;
+      waBtn.onclick = recordShare;
+
+      fbBtn.href = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`;
+      fbBtn.onclick = recordShare;
+
+      twBtn.href = `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`;
+      twBtn.onclick = recordShare;
+
+      tgBtn.href = `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
+      tgBtn.onclick = recordShare;
+
+      document.getElementById('shareInstagramBtn').onclick = () => {
+        recordShare();
+        copyTextFallback(shareText + ' ' + shareUrl);
+        showToast('Caption copied! Opening Instagram...');
+        window.open('https://www.instagram.com/', '_blank', 'noopener');
+      };
+
+      document.getElementById('shareCopyBtn').onclick = () => {
+        recordShare();
+        copyTextFallback(shareText + ' ' + shareUrl);
+        showToast('Ad details copied to clipboard!');
+      };
+
+      document.getElementById('shareAdModal').classList.remove('hidden');
+    }
+
+    function renderAdminAdsList() {
+      const list = document.getElementById('adminAdsList');
+      if (!list) return;
+      if (!state.ads.length) {
+        list.innerHTML = '<p class="text-[11px] text-slate-500 text-center py-2">No active ads yet. Add your first poster or video ad above.</p>';
+        return;
+      }
+      list.innerHTML = state.ads.map(ad => {
+        ensureAdStats(ad);
+        return `
+        <div class="p-2 rounded-xl bg-white border border-amber-200 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-800 truncate">${ad.type === 'video' ? '🎬' : '🖼️'} ${escapeHtml(ad.title)}</div>
+            <div class="text-[10px] text-slate-500 truncate">${escapeHtml(ad.shopName || 'Local Ad')}${ad.phone ? ' · ' + escapeHtml(ad.phone) : ''}</div>
+            <div class="flex items-center gap-3 text-[10px] font-semibold text-amber-800 mt-0.5">
+              <span class="inline-flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5S21.75 12 21.75 12s-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/><circle cx="12" cy="12" r="3"/></svg>${ad.views}</span>
+              <span class="inline-flex items-center gap-1"><svg class="w-3 h-3 text-rose-500" fill="currentColor" viewBox="0 0 24 24"><path d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>${ad.likes}</span>
+              <span class="inline-flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"/></svg>${ad.shares}</span>
+            </div>
+          </div>
+          <button type="button" data-del-ad="${escapeHtml(ad.id)}" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[10px] font-semibold shrink-0">Delete</button>
+        </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-del-ad]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.ads = state.ads.filter(a => a.id !== btn.dataset.delAd);
+          saveAds();
+          renderAdminAdsList();
+          renderAdsCarousel();
+          showToast('Ad deleted.');
+        });
+      });
+    }
+
+    function renderListings() {
+      const container = document.getElementById('listingsContainer');
+      const empty = document.getElementById('emptyState');
+      if (!container || !empty) return;
+      const inlineQ = (document.getElementById('inlineSearchInput')?.value || '').trim().toLowerCase();
+      const q = (state.searchQuery || '').trim().toLowerCase();
+
+      const filtered = state.listings.filter(item => {
+        if (item.status !== 'approved') return false;
+        if (!q && state.activeSection !== 'all' && item.category !== state.activeSection) return false;
+        if (q) {
+          const hay = `${item.name} ${item.category} ${item.address} ${item.phones}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (inlineQ) {
+          const hay = `${item.name} ${item.address} ${item.phones}`.toLowerCase();
+          if (!hay.includes(inlineQ)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      container.innerHTML = filtered.map(item => {
+        const cleanPhone = (item.phones || '').split('/')[0].replace(/\D/g, '');
+        const waPhone = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
+        const badge = getLiveHoursBadge(item.hours);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${escapeHtml(item.name)}</h3>
+                ${isAdmin() ? `<button data-edit="${escapeHtml(item.id)}" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 shrink-0">Edit</button>` : ''}
+              </div>
+              ${item.address ? `<p class="text-xs text-slate-600">📍 ${escapeHtml(item.address)}</p>` : ''}
+              ${item.phones ? `<p class="text-xs text-slate-700 font-medium">📞 ${escapeHtml(item.phones)}</p>` : ''}
+              ${badge ? `<div class="pt-1">${badge}</div>` : (item.hours ? `<p class="text-[11px] text-slate-500">🕒 ${escapeHtml(item.hours)}</p>` : '')}
+            </div>
+            ${cleanPhone ? `
+              <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                <a href="tel:${cleanPhone}" class="flex-1 text-center py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold">Call</a>
+                <a href="https://wa.me/${waPhone}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">WhatsApp</a>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.addEventListener('click', () => openEditModal(btn.dataset.edit));
+      });
+    }
+
+    function render() {
+      const auth = document.getElementById('authScreen');
+      const shell = document.getElementById('appShell');
+      if (!auth || !shell) return;
+      if (!state.user) {
+        auth.classList.remove('hidden');
+        shell.classList.add('hidden');
+        return;
+      }
+
+      auth.classList.add('hidden');
+      shell.classList.remove('hidden');
+
+      document.getElementById('pdName').textContent = state.user.name || 'User';
+      document.getElementById('pdRole').textContent = (state.user.role || 'customer').toUpperCase();
+      document.getElementById('pdMobile').textContent = '📱 ' + (state.user.userId || '-');
+      document.getElementById('pdEmail').textContent = '✉️ ' + (state.user.email || '-');
+      document.getElementById('pdLocation').textContent = `📍 ${state.user.location || 'Alangulam'}, ${state.user.district || 'Tenkasi'}`;
+      document.getElementById('openAdminBtn').classList.toggle('hidden', !isAdmin());
+      document.getElementById('langToggleBtn').textContent = state.lang === 'en' ? 'தமிழ்' : 'English';
+
+      const nav = document.getElementById('sidebarNav');
+      nav.innerHTML = `
+        <button data-sec="all" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition ${state.activeSection === 'all' && !state.searchQuery ? 'bg-red-700 text-white' : 'hover:bg-slate-100 text-slate-700'}">
+          <span>🏠</span><span>${state.lang === 'en' ? 'Home' : 'முகப்பு'}</span>
+        </button>
+      ` + SECTIONS.map(s => {
+        const count = state.listings.filter(x => x.status === 'approved' && x.category === s.id).length;
+        const active = state.activeSection === s.id;
+        return `
+          <button data-sec="${s.id}" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm font-medium transition ${active ? 'bg-red-700 text-white' : 'hover:bg-slate-100 text-slate-700'}">
+            <span class="flex items-center gap-2.5 truncate"><span>${s.icon}</span><span class="truncate">${state.lang === 'en' ? s.en : s.ta}</span></span>
+            <span class="text-[11px] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/20' : 'bg-slate-100 text-slate-500'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      nav.querySelectorAll('button[data-sec]').forEach(btn => {
+        btn.addEventListener('click', () => navigateTo(btn.dataset.sec, ''));
+      });
+
+      const isHome = state.activeSection === 'all' && !state.searchQuery;
+      document.getElementById('homeView').classList.toggle('hidden', !isHome);
+      document.getElementById('listView').classList.toggle('hidden', isHome);
+
+      if (isHome) {
+        renderAdsCarousel();
+        const grid = document.getElementById('sectionsGrid');
+        grid.innerHTML = SECTIONS.map(s => {
+          const count = state.listings.filter(x => x.status === 'approved' && x.category === s.id).length;
+          return `
+            <button data-sec="${s.id}" class="text-left bg-white rounded-2xl border border-slate-200 p-3.5 hover:border-red-300 hover:shadow-sm transition">
+              <div class="text-2xl mb-1.5">${s.icon}</div>
+              <div class="font-bold text-slate-800 text-sm leading-tight">${state.lang === 'en' ? s.en : s.ta}</div>
+              <div class="text-xs text-slate-500 mt-1">${count} ${count === 1 ? 'listing' : 'listings'}</div>
+            </button>
+          `;
+        }).join('');
+        grid.querySelectorAll('button[data-sec]').forEach(btn => {
+          btn.addEventListener('click', () => navigateTo(btn.dataset.sec, ''));
+        });
+      } else {
+        const sec = SECTIONS.find(s => s.id === state.activeSection);
+        document.getElementById('listViewTitle').textContent = state.searchQuery
+          ? `Search: "${state.searchQuery}"`
+          : (sec ? `${sec.icon} ${state.lang === 'en' ? sec.en : sec.ta}` : 'Listings');
+        renderListings();
+      }
+    }
+
+    // ================== INIT ==================
+    function isAdmin() {
+      return !!(state.user && String(state.user.role || '').toLowerCase() === 'admin');
+    }
+
+    function populateSelects() {
+      const ids = ['addCategory', 'editCategory'];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = SECTIONS.map(s => `<option value="${s.id}">${s.icon} ${s.en}</option>`).join('');
+      });
+    }
+
+    function syncHistoryState(push = true) {
+      try {
+        const hash = state.searchQuery
+          ? `#search=${encodeURIComponent(state.searchQuery)}`
+          : (state.activeSection === 'all' ? '#home' : `#${state.activeSection}`);
+        const payload = { activeSection: state.activeSection, searchQuery: state.searchQuery };
+        if (push) window.history.pushState(payload, '', hash);
+        else window.history.replaceState(payload, '', hash);
+      } catch (e) {}
+    }
+
+    function navigateTo(section = 'all', query = '') {
+      state.activeSection = section || 'all';
+      state.searchQuery = query || '';
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebarOverlay');
+      if (sidebar) sidebar.classList.add('-translate-x-full');
+      if (overlay) overlay.classList.add('hidden');
+      syncHistoryState(true);
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getLiveHoursBadge(hoursStr) {
+      const h = String(hoursStr || '').trim().toLowerCase();
+      if (!h) return '';
+      if (h.includes('permanently closed')) {
+        return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">● Permanently Closed</span>';
+      }
+      if (h.includes('temporarily closed')) {
+        return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">● Temporarily Closed</span>';
+      }
+      if (h.includes('24 hour')) {
+        return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">● Open 24 Hours</span>';
+      }
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const parseTime = (str) => {
+        const m = String(str).match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+        if (!m) return null;
+        let hr = parseInt(m[1], 10);
+        const min = m[2] ? parseInt(m[2], 10) : 0;
+        const ap = m[3].toLowerCase();
+        if (ap === 'pm' && hr !== 12) hr += 12;
+        if (ap === 'am' && hr === 12) hr = 0;
+        return hr * 60 + min;
+      };
+      const range = h.match(/(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*[-–to]+\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))/i);
+      if (range) {
+        const openM = parseTime(range[1]);
+        let closeM = parseTime(range[2]);
+        if (openM !== null && closeM !== null) {
+          if (closeM <= openM) closeM += 1440;
+          if (nowMins >= openM && nowMins < closeM) {
+            const left = closeM - nowMins;
+            const txt = left >= 60 ? `${Math.floor(left / 60)}h ${left % 60 ? (left % 60) + 'm' : ''}`.trim() : `${left} min`;
+            return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">● Open · Closes in ${txt}</span>`;
+          }
+          return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">● Closed</span>';
+        }
+      }
+      const closes = h.match(/closes\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm))/i);
+      if (closes) {
+        let closeM = parseTime(closes[1]);
+        if (closeM !== null) {
+          if (closeM === 0) closeM = 1440;
+          if (nowMins < closeM) {
+            const left = closeM - nowMins;
+            const txt = left >= 60 ? `${Math.floor(left / 60)}h ${left % 60 ? (left % 60) + 'm' : ''}`.trim() : `${left} min`;
+            return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">● Open · Closes in ${txt}</span>`;
+          }
+          return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">● Closed</span>';
+        }
+      }
+      return '';
+    }
+
+    function openEditModal(id) {
+      const item = state.listings.find(x => x.id === id);
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      document.getElementById('editName').value = item.name || '';
+      document.getElementById('editCategory').value = item.category || 'textiles';
+      document.getElementById('editPhones').value = item.phones || '';
+      document.getElementById('editAddress').value = item.address || '';
+      document.getElementById('editHours').value = item.hours || '';
+      document.getElementById('editListingModal').classList.remove('hidden');
+    }
+
+    function renderAdminQueue() {
+      const list = document.getElementById('pendingList');
+      if (!list) return;
+      const pending = state.listings.filter(x => x.status === 'pending');
+      if (!pending.length) {
+        list.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">No pending listings to review.</p>';
+        return;
+      }
+      list.innerHTML = pending.map(item => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
+          <div class="font-bold text-sm text-slate-900">${escapeHtml(item.name)}</div>
+          <div class="text-xs text-slate-600">${escapeHtml(item.category)}${item.phones ? ' · ' + escapeHtml(item.phones) : ''}${item.address ? ' · ' + escapeHtml(item.address) : ''}</div>
+          <div class="flex gap-2 pt-1">
+            <button data-approve="${escapeHtml(item.id)}" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Approve</button>
+            <button data-reject="${escapeHtml(item.id)}" class="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold">Reject</button>
+          </div>
+        </div>
+      `).join('');
+      list.querySelectorAll('[data-approve]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = state.listings.find(x => x.id === btn.dataset.approve);
+          if (it) it.status = 'approved';
+          saveListings();
+          renderAdminQueue();
+          render();
+          showToast('Listing approved!');
+        });
+      });
+      list.querySelectorAll('[data-reject]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.listings = state.listings.filter(x => x.id !== btn.dataset.reject);
+          saveListings();
+          renderAdminQueue();
+          render();
+          showToast('Listing rejected.');
+        });
+      });
+    }
+
+    let __splashHideTimer = null;
+    let __splashFadeTimer = null;
+
+    function runSplashScreen(duration = 2000) {
+      const splash = document.getElementById('splashScreen');
+      const welcomeText = document.getElementById('splashWelcomeText');
+      if (!splash) return;
+
+      clearTimeout(__splashHideTimer);
+      clearTimeout(__splashFadeTimer);
+
+      if (welcomeText) {
+        welcomeText.textContent = state.user && state.user.name
+          ? `Welcome, ${state.user.name}!`
+          : 'Welcome to Alangulam Connect!';
+      }
+
+      splash.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+      __splashHideTimer = setTimeout(() => {
+        splash.classList.add('opacity-0', 'pointer-events-none');
+        __splashFadeTimer = setTimeout(() => splash.classList.add('hidden'), 500);
+      }, duration);
+    }
+
+    // ================== AUTH HANDLERS ==================
+    document.getElementById('showSignupBtn')?.addEventListener('click', () => {
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('signupForm').classList.remove('hidden');
+      document.getElementById('authSubtitle').textContent = 'Create your Alangulam Connect account';
+    });
+
+    document.getElementById('showLoginBtn')?.addEventListener('click', () => {
+      document.getElementById('signupForm').classList.add('hidden');
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('authSubtitle').textContent = 'Login with your Mobile Number & Password';
+    });
+
+    document.getElementById('loginForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const mobile = (document.getElementById('loginMobile').value || '').trim();
+      const password = document.getElementById('loginPassword').value || '';
+
+      if (!/^\d{10}$/.test(mobile)) {
+        showToast('Please enter a valid 10-digit mobile number.');
+        return;
+      }
+
+      // Built-in Admin login
+      if (mobile === '7871510846' && password === '123') {
+        state.user = {
+          userId: '7871510846',
+          name: 'Admin',
+          email: '-',
+          district: 'Tenkasi',
+          location: 'Alangulam',
+          role: 'admin'
+        };
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
+        render();
+        showToast('Welcome, Admin!');
+        return;
+      }
+
+      // Local customer login
+      const found = state.users.find(u => String(u.userId) === mobile && String(u.password) === password);
+      if (found) {
+        state.user = {
+          userId: found.userId,
+          name: found.name,
+          email: found.email,
+          district: found.district,
+          location: found.location,
+          role: found.role || 'customer'
+        };
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
+        render();
+        showToast(`Welcome, ${state.user.name}!`);
+        return;
+      }
+
+      showToast('Invalid mobile number or password.');
+    });
+
+    document.getElementById('signupForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = (document.getElementById('suName').value || '').trim();
+      const userId = (document.getElementById('suMobile').value || '').trim();
+      const email = (document.getElementById('suEmail').value || '').trim();
+      const district = document.getElementById('suDistrict').value || 'Tenkasi';
+      const location = document.getElementById('suLocation').value || 'Alangulam';
+      const password = document.getElementById('suPassword').value || '';
+
+      if (!/^\d{10}$/.test(userId)) {
+        showToast('Mobile number must be 10 digits.');
+        return;
+      }
+      if (state.users.some(u => String(u.userId) === userId)) {
+        showToast('This mobile number is already registered.');
+        return;
+      }
+
+      const newUser = { userId, name, email, district, location, password, role: 'customer' };
+      state.users.push(newUser);
+      saveUsers();
+
+      state.user = { userId, name, email, district, location, role: 'customer' };
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
+      render();
+      showToast('Account created! Welcome!');
+    });
+
+    document.getElementById('sidebarLogoutBtn')?.addEventListener('click', () => {
+      state.user = null;
+      localStorage.removeItem(STORAGE_KEYS.USER);
+      render();
+      showToast('Logged out.');
+    });
+
+    // Save / Reset custom logo URL in Admin
+    document.getElementById('saveLogoBtn')?.addEventListener('click', () => {
+      const val = (document.getElementById('adminLogoUrlInput').value || '').trim();
+      if (!val) {
+        showToast('Please paste an image URL.');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.LOGO, val);
+      applyLogoUrl(val);
+      showToast('Logo updated!');
+    });
+
+    document.getElementById('clearLogoBtn')?.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEYS.LOGO);
+      document.getElementById('adminLogoUrlInput').value = '';
+      applyLogoUrl(DEFAULT_LOGO_URL);
+      showToast('Logo reset to default.');
+    });
+
+    // Close buttons for all modals
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const modal = document.getElementById(btn.dataset.close);
+        if (modal) modal.classList.add('hidden');
+        if (btn.dataset.close === 'adLightboxModal') {
+          const v = document.getElementById('adLightboxVideo');
+          const m = document.getElementById('adLightboxMp4');
+          if (v) v.src = '';
+          if (m) { m.pause(); m.src = ''; }
+        }
+      });
+    });
+
+    ['addShopModal', 'editListingModal', 'adminModal', 'adLightboxModal', 'shareAdModal', 'installHelpModal'].forEach(id => {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      modal.addEventListener('click', e => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+          if (id === 'adLightboxModal') {
+            const v = document.getElementById('adLightboxVideo');
+            const m = document.getElementById('adLightboxMp4');
+            if (v) v.src = '';
+            if (m) { m.pause(); m.src = ''; }
+          }
+        }
+      });
+    });
+
+    // Web app installation
+    (function setupPWAInstall() {
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch((error) => {
+            console.warn('Alangulam Connect service worker registration failed.', error);
+          });
+        });
+      }
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('installAppBtn');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+      if (isStandalone && installBtn) installBtn.classList.add('hidden');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) installBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        if (installBtn) installBtn.classList.add('hidden');
+        showToast('Alangulam Connect installed.');
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          const prompt = deferredPrompt;
+          deferredPrompt = null;
+          if (prompt) {
+            installBtn.disabled = true;
+            try {
+              await prompt.prompt();
+              return;
+            } catch (error) {
+              console.warn('Alangulam Connect install prompt failed.', error);
+            } finally {
+              installBtn.disabled = false;
+            }
+          }
+          document.getElementById('installHelpModal').classList.remove('hidden');
+        });
+      }
+    })();
+
+    // Admin button in top-right header
+    const openAdminBtn = document.getElementById('openAdminBtn');
+    if (openAdminBtn) {
+      openAdminBtn.addEventListener('click', () => {
+        if (!isAdmin()) {
+          showToast('Admin access only.');
+          return;
+        }
+        const logoInput = document.getElementById('adminLogoUrlInput');
+        if (logoInput) logoInput.value = localStorage.getItem(STORAGE_KEYS.LOGO) || '';
+        renderAdminAdsList();
+        renderAdminQueue();
+        document.getElementById('adminModal').classList.remove('hidden');
+      });
+    }
+
+    // Publish Sponsored Post / Video Ad
+    const adminAdForm = document.getElementById('adminAdForm');
+    if (adminAdForm) {
+      adminAdForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = (document.getElementById('adTitle').value || '').trim();
+        const type = document.getElementById('adType').value || 'image';
+        const mediaUrl = (document.getElementById('adMediaUrl').value || '').trim();
+        const fileInput = document.getElementById('adMediaFile');
+        const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+        const shopName = (document.getElementById('adShopName').value || '').trim();
+        const phone = (document.getElementById('adPhone').value || '').trim();
+
+        if (!title) {
+          showToast('Please enter an ad title.');
+          return;
+        }
+
+        const publish = (finalUrl, finalType) => {
+          state.ads.unshift({
+            id: 'ad-' + Date.now(),
+            title,
+            type: finalType,
+            mediaUrl: finalUrl,
+            shopName,
+            phone,
+            views: 0,
+            likes: 0,
+            shares: 0,
+            createdAt: new Date().toISOString()
+          });
+          try {
+            saveAds();
+          } catch (err) {
+            state.ads.shift();
+            showToast('File too large for local storage. Use a YouTube or Drive link.');
+            return;
+          }
+          adminAdForm.reset();
+          renderAdminAdsList();
+          renderAdsCarousel();
+          showToast('Ad published to Home screen!');
+        };
+
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const detectedType = file.type && file.type.startsWith('video/') ? 'video' : type;
+            publish(reader.result, detectedType);
+          };
+          reader.onerror = () => showToast('Could not read the selected file.');
+          reader.readAsDataURL(file);
+        } else if (mediaUrl) {
+          const finalType = getYouTubeEmbedUrl(mediaUrl) ? 'video' : type;
+          publish(mediaUrl, finalType);
+        } else {
+          showToast('Please paste a URL/YouTube link or choose a file.');
+        }
+      });
+    }
+
+    populateSelects();
+    applyLogoUrl(localStorage.getItem(STORAGE_KEYS.LOGO) || DEFAULT_LOGO_URL);
+    syncHistoryState(false);
+    try { window.history.pushState({ activeSection: 'all', searchQuery: '' }, '', '#home'); } catch (e) {}
+    render();
+    runSplashScreen(2000);
+    setInterval(() => {
+      if (state.user && (state.activeSection !== 'all' || state.searchQuery)) {
+        renderListings();
+      }
+    }, 60000);
+  </script>
+</body>
+</html>

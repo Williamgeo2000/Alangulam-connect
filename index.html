@@ -1921,6 +1921,23 @@
     document.getElementById('backHomeCleanBtn')?.addEventListener('click', () => navigateTo('all', ''));
     document.getElementById('usersBackHomeBtn')?.addEventListener('click', () => navigateTo('all', ''));
 
+    // Mobile 3-line menu (hamburger) button & sidebar overlay
+    const sidebarEl = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const menuToggleBtn = document.getElementById('menuToggleBtn');
+
+    if (menuToggleBtn && sidebarEl && sidebarOverlay) {
+      menuToggleBtn.addEventListener('click', () => {
+        const isClosed = sidebarEl.classList.contains('-translate-x-full');
+        sidebarEl.classList.toggle('-translate-x-full', !isClosed);
+        sidebarOverlay.classList.toggle('hidden', !isClosed);
+      });
+      sidebarOverlay.addEventListener('click', () => {
+        sidebarEl.classList.add('-translate-x-full');
+        sidebarOverlay.classList.add('hidden');
+      });
+    }
+
     // Mobile hardware Back button support (popstate)
     window.addEventListener('popstate', (e) => {
       // 1. Close any open modal first

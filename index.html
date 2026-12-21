@@ -161,8 +161,9 @@
         </button>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <button id="installAppBtn" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm" title="Install Alangulam Connect">
-          Install
+        <button id="shareAppBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1" title="Share Alangulam Connect">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"/></svg>
+          <span>Share</span>
         </button>
         <button id="langToggleBtn" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50">
           தமிழ்
@@ -373,15 +374,17 @@
       </div>
       <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
         <label class="block text-xs font-bold text-slate-700 uppercase">App Logo URL</label>
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-xl bg-red-700 text-white flex items-center justify-center font-extrabold overflow-hidden shrink-0 border border-slate-200">
-            <img id="adminLogoPreview" src="./icon-192.webp" alt="Preview" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
-            <span id="adminLogoPreviewFallback" class="text-sm hidden">AC</span>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div class="flex items-center gap-2.5 flex-1 min-w-0">
+            <div class="w-11 h-11 rounded-xl bg-red-700 text-white flex items-center justify-center font-extrabold overflow-hidden shrink-0 border border-slate-200">
+              <img id="adminLogoPreview" src="./icon-192.webp" alt="Preview" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+              <span id="adminLogoPreviewFallback" class="text-sm hidden">AC</span>
+            </div>
+            <input id="adminLogoUrlInput" type="url" placeholder="Paste image URL or Drive link" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-red-600" />
           </div>
-          <div class="flex-1 flex gap-2">
-            <input id="adminLogoUrlInput" type="url" placeholder="Paste direct image URL or Google Drive share link" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-red-600" />
-            <button id="saveLogoBtn" type="button" class="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold shrink-0">Save</button>
-            <button id="clearLogoBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold shrink-0">Reset</button>
+          <div class="flex gap-2 shrink-0">
+            <button id="saveLogoBtn" type="button" class="flex-1 sm:flex-none px-4 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold">Save</button>
+            <button id="clearLogoBtn" type="button" class="flex-1 sm:flex-none px-4 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold">Reset</button>
           </div>
         </div>
         <p id="adminLogoStatus" class="text-[11px] text-slate-500">Supports direct links (.png / .jpg / .webp) and Google Drive share links (set to "Anyone with the link").</p>
@@ -994,6 +997,76 @@
       searchQuery: ''
     };
 
+    function render() {
+      const auth = document.getElementById('authScreen');
+      const shell = document.getElementById('appShell');
+      if (!auth || !shell) return;
+      if (!state.user) {
+        auth.classList.remove('hidden');
+        shell.classList.add('hidden');
+        return;
+      }
+
+      auth.classList.add('hidden');
+      shell.classList.remove('hidden');
+
+      document.getElementById('pdName').textContent = state.user.name || 'User';
+      document.getElementById('pdRole').textContent = (state.user.role || 'customer').toUpperCase();
+      document.getElementById('pdMobile').textContent = '📱 ' + (state.user.userId || '-');
+      document.getElementById('pdEmail').textContent = '✉️ ' + (state.user.email || '-');
+      document.getElementById('pdLocation').textContent = `📍 ${state.user.location || 'Alangulam'}, ${state.user.district || 'Tenkasi'}`;
+      document.getElementById('openAdminBtn').classList.toggle('hidden', !isAdmin());
+      document.getElementById('langToggleBtn').textContent = state.lang === 'en' ? 'தமிழ்' : 'English';
+
+      const nav = document.getElementById('sidebarNav');
+      nav.innerHTML = `
+        <button data-sec="all" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition ${state.activeSection === 'all' && !state.searchQuery ? 'bg-red-700 text-white' : 'hover:bg-slate-100 text-slate-700'}">
+          <span>🏠</span><span>${state.lang === 'en' ? 'Home' : 'முகப்பு'}</span>
+        </button>
+      ` + SECTIONS.map(s => {
+        const count = state.listings.filter(x => x.status === 'approved' && x.category === s.id).length;
+        const active = state.activeSection === s.id;
+        return `
+          <button data-sec="${s.id}" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm font-medium transition ${active ? 'bg-red-700 text-white' : 'hover:bg-slate-100 text-slate-700'}">
+            <span class="flex items-center gap-2.5 truncate"><span>${s.icon}</span><span class="truncate">${state.lang === 'en' ? s.en : s.ta}</span></span>
+            <span class="text-[11px] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/20' : 'bg-slate-100 text-slate-500'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      nav.querySelectorAll('button[data-sec]').forEach(btn => {
+        btn.addEventListener('click', () => navigateTo(btn.dataset.sec, ''));
+      });
+
+      const isHome = state.activeSection === 'all' && !state.searchQuery;
+      document.getElementById('homeView').classList.toggle('hidden', !isHome);
+      document.getElementById('listView').classList.toggle('hidden', isHome);
+
+      if (isHome) {
+        renderAdsCarousel();
+        const grid = document.getElementById('sectionsGrid');
+        grid.innerHTML = SECTIONS.map(s => {
+          const count = state.listings.filter(x => x.status === 'approved' && x.category === s.id).length;
+          return `
+            <button data-sec="${s.id}" class="text-left bg-white rounded-2xl border border-slate-200 p-3.5 hover:border-red-300 hover:shadow-sm transition">
+              <div class="text-2xl mb-1.5">${s.icon}</div>
+              <div class="font-bold text-slate-800 text-sm leading-tight">${state.lang === 'en' ? s.en : s.ta}</div>
+              <div class="text-xs text-slate-500 mt-1">${count} ${count === 1 ? 'listing' : 'listings'}</div>
+            </button>
+          `;
+        }).join('');
+        grid.querySelectorAll('button[data-sec]').forEach(btn => {
+          btn.addEventListener('click', () => navigateTo(btn.dataset.sec, ''));
+        });
+      } else {
+        const sec = SECTIONS.find(s => s.id === state.activeSection);
+        document.getElementById('listViewTitle').textContent = state.searchQuery
+          ? `Search: "${state.searchQuery}"`
+          : (sec ? `${sec.icon} ${state.lang === 'en' ? sec.en : sec.ta}` : 'Listings');
+        renderListings();
+      }
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
@@ -1103,7 +1176,7 @@
     function getYouTubeEmbedUrl(url) {
       const s = String(url || '').trim();
       const m = s.match(/(?:youtube\.com\/(?:watch\?.*?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
-      return m && m[1] ? `https://www.youtube.com/embed/${m[1]}?autoplay=1&mute=1&rel=0&playsinline=1&controls=1` : '';
+      return m && m[1] ? `https://www.youtube.com/embed/${m[1]}?autoplay=1&mute=1&loop=1&playlist=${m[1]}&rel=0&playsinline=1&controls=1` : '';
     }
 
     function normalizeVideoUrl(url) {
@@ -1201,7 +1274,6 @@
               <div>
                 <div class="font-bold text-slate-900 text-sm leading-snug line-clamp-2">${escapeHtml(ad.title)}</div>
                 ${ad.shopName ? `<div class="text-xs text-slate-500 mt-0.5 truncate">${escapeHtml(ad.shopName)}</div>` : ''}
-                ${ad.type === 'video' ? `<button type="button" data-play-ad="${escapeHtml(ad.id)}" class="mt-2 w-full py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">▶ Play Video</button>` : ''}
               </div>
               <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-xs">
                 <span class="text-slate-500 font-medium flex items-center gap-1" title="Views">
@@ -1388,6 +1460,8 @@
         const cleanPhone = (item.phones || '').split('/')[0].replace(/\D/g, '');
         const waPhone = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
         const badge = getLiveHoursBadge(item.hours);
+        const mapsQuery = encodeURIComponent(`${item.name}, ${item.address || ''}, Alangulam, Tenkasi, Tamil Nadu`.replace(/,\s*,/g, ','));
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
             <div class="space-y-1">
@@ -1399,12 +1473,13 @@
               ${item.phones ? `<p class="text-xs text-slate-700 font-medium">📞 ${escapeHtml(item.phones)}</p>` : ''}
               ${badge ? `<div class="pt-1">${badge}</div>` : (item.hours ? `<p class="text-[11px] text-slate-500">🕒 ${escapeHtml(item.hours)}</p>` : '')}
             </div>
-            ${cleanPhone ? `
-              <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
-                <a href="tel:${cleanPhone}" class="flex-1 text-center py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold">Call</a>
-                <a href="https://wa.me/${waPhone}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">WhatsApp</a>
-              </div>
-            ` : ''}
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+              ${cleanPhone ? `
+                <a href="tel:${cleanPhone}" class="flex-1 text-center py-1.5 px-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-semibold">Call</a>
+                <a href="https://wa.me/${waPhone}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">WhatsApp</a>
+              ` : ''}
+              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Location</a>
+            </div>
           </div>
         `;
       }).join('');
@@ -1414,73 +1489,96 @@
       });
     }
 
-    function render() {
-      const auth = document.getElementById('authScreen');
-      const shell = document.getElementById('appShell');
-      if (!auth || !shell) return;
-      if (!state.user) {
-        auth.classList.remove('hidden');
-        shell.classList.add('hidden');
+    function getPublicAppUrl() {
+      const href = String(window.location.href || '');
+      if (/^https?:\/\//i.test(href)) return href.split('#')[0];
+      return 'https://williamgeo2000.github.io/Alangulam-connect/';
+    }
+
+    async function shareAppNative() {
+      const appUrl = getPublicAppUrl();
+      const shareData = {
+        title: 'Alangulam Connect',
+        text: 'Alangulam Connect — Find local shops, hospitals, clinics, medicals & emergency numbers in Alangulam!',
+        url: appUrl
+      };
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      copyTextFallback(`${shareData.text} ${appUrl}`);
+      showToast('App link copied to clipboard!');
+    }
+
+    function openShareModal(ad) {
+      const appUrl = getPublicAppUrl();
+      const cleanMediaUrl = /^https?:\/\//i.test(String(ad.mediaUrl || '')) ? String(ad.mediaUrl).trim() : '';
+      const shareText = `${ad.title}${ad.shopName ? ' — ' + ad.shopName : ''}${ad.phone ? ' (Call: ' + ad.phone + ')' : ''}\nShared via Alangulam Connect`;
+      const shareUrl = cleanMediaUrl || appUrl;
+      const encodedText = encodeURIComponent(shareText);
+      const encodedUrl = encodeURIComponent(shareUrl);
+
+      const recordShare = () => {
+        ensureAdStats(ad);
+        ad.shares += 1;
+        saveAds();
+        renderAdsCarousel();
+      };
+
+      // Use native Android/iOS share sheet first (matches 1st screenshot)
+      if (navigator.share) {
+        navigator.share({
+          title: ad.title ? `${ad.title} | Alangulam Connect` : 'Alangulam Connect',
+          text: shareText,
+          url: shareUrl
+        }).then(() => {
+          recordShare();
+        }).catch((err) => {
+          if (err && err.name === 'AbortError') return;
+          openShareModalFallback();
+        });
         return;
       }
 
-      auth.classList.add('hidden');
-      shell.classList.remove('hidden');
+      openShareModalFallback();
 
-      document.getElementById('pdName').textContent = state.user.name || 'User';
-      document.getElementById('pdRole').textContent = (state.user.role || 'customer').toUpperCase();
-      document.getElementById('pdMobile').textContent = '📱 ' + (state.user.userId || '-');
-      document.getElementById('pdEmail').textContent = '✉️ ' + (state.user.email || '-');
-      document.getElementById('pdLocation').textContent = `📍 ${state.user.location || 'Alangulam'}, ${state.user.district || 'Tenkasi'}`;
-      document.getElementById('openAdminBtn').classList.toggle('hidden', !isAdmin());
-      document.getElementById('langToggleBtn').textContent = state.lang === 'en' ? 'தமிழ்' : 'English';
+      function openShareModalFallback() {
+        document.getElementById('shareAdPreviewText').textContent = `${shareText}\n${shareUrl}`;
+        const waBtn = document.getElementById('shareWhatsappBtn');
+        const fbBtn = document.getElementById('shareFacebookBtn');
+        const twBtn = document.getElementById('shareTwitterBtn');
+        const tgBtn = document.getElementById('shareTelegramBtn');
 
-      const nav = document.getElementById('sidebarNav');
-      nav.innerHTML = `
-        <button data-sec="all" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition ${state.activeSection === 'all' && !state.searchQuery ? 'bg-red-700 text-white' : 'hover:bg-slate-100 text-slate-700'}">
-          <span>🏠</span><span>${state.lang === 'en' ? 'Home' : 'முகப்பு'}</span>
-        </button>
-      ` + SECTIONS.map(s => {
-        const count = state.listings.filter(x => x.status === 'approved' && x.category === s.id).length;
-        const active = state.activeSection === s.id;
-        return `
-          <button data-sec="${s.id}" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm font-medium transition ${active ? 'bg-red-700 text-white' : 'hover:bg-slate-100 text-slate-700'}">
-            <span class="flex items-center gap-2.5 truncate"><span>${s.icon}</span><span class="truncate">${state.lang === 'en' ? s.en : s.ta}</span></span>
-            <span class="text-[11px] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/20' : 'bg-slate-100 text-slate-500'}">${count}</span>
-          </button>
-        `;
-      }).join('');
+        waBtn.href = `https://wa.me/?text=${encodeURIComponent(shareText + '\n' + shareUrl)}`;
+        waBtn.onclick = recordShare;
 
-      nav.querySelectorAll('button[data-sec]').forEach(btn => {
-        btn.addEventListener('click', () => navigateTo(btn.dataset.sec, ''));
-      });
+        fbBtn.href = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`;
+        fbBtn.onclick = recordShare;
 
-      const isHome = state.activeSection === 'all' && !state.searchQuery;
-      document.getElementById('homeView').classList.toggle('hidden', !isHome);
-      document.getElementById('listView').classList.toggle('hidden', isHome);
+        twBtn.href = `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`;
+        twBtn.onclick = recordShare;
 
-      if (isHome) {
-        renderAdsCarousel();
-        const grid = document.getElementById('sectionsGrid');
-        grid.innerHTML = SECTIONS.map(s => {
-          const count = state.listings.filter(x => x.status === 'approved' && x.category === s.id).length;
-          return `
-            <button data-sec="${s.id}" class="text-left bg-white rounded-2xl border border-slate-200 p-3.5 hover:border-red-300 hover:shadow-sm transition">
-              <div class="text-2xl mb-1.5">${s.icon}</div>
-              <div class="font-bold text-slate-800 text-sm leading-tight">${state.lang === 'en' ? s.en : s.ta}</div>
-              <div class="text-xs text-slate-500 mt-1">${count} ${count === 1 ? 'listing' : 'listings'}</div>
-            </button>
-          `;
-        }).join('');
-        grid.querySelectorAll('button[data-sec]').forEach(btn => {
-          btn.addEventListener('click', () => navigateTo(btn.dataset.sec, ''));
-        });
-      } else {
-        const sec = SECTIONS.find(s => s.id === state.activeSection);
-        document.getElementById('listViewTitle').textContent = state.searchQuery
-          ? `Search: "${state.searchQuery}"`
-          : (sec ? `${sec.icon} ${state.lang === 'en' ? sec.en : sec.ta}` : 'Listings');
-        renderListings();
+        tgBtn.href = `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
+        tgBtn.onclick = recordShare;
+
+        document.getElementById('shareInstagramBtn').onclick = () => {
+          recordShare();
+          copyTextFallback(shareText + '\n' + shareUrl);
+          showToast('Caption copied! Opening Instagram...');
+          window.open('https://www.instagram.com/', '_blank', 'noopener');
+        };
+
+        document.getElementById('shareCopyBtn').onclick = () => {
+          recordShare();
+          copyTextFallback(shareText + '\n' + shareUrl);
+          showToast('Ad details copied to clipboard!');
+        };
+
+        document.getElementById('shareAdModal').classList.remove('hidden');
       }
     }
 
@@ -1689,20 +1787,14 @@
         return;
       }
 
-      // Local customer login
-      const found = state.users.find(u => String(u.userId) === mobile && String(u.password) === password);
+      // Customer login from local users list
+      const found = state.users.find(u => u.userId === mobile && u.password === password);
       if (found) {
-        state.user = {
-          userId: found.userId,
-          name: found.name,
-          email: found.email,
-          district: found.district,
-          location: found.location,
-          role: found.role || 'customer'
-        };
+        state.user = { ...found };
+        delete state.user.password;
         localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
         render();
-        showToast(`Welcome, ${state.user.name}!`);
+        showToast(`Welcome back, ${state.user.name}!`);
         return;
       }
 
@@ -1712,29 +1804,29 @@
     document.getElementById('signupForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = (document.getElementById('suName').value || '').trim();
-      const userId = (document.getElementById('suMobile').value || '').trim();
+      const mobile = (document.getElementById('suMobile').value || '').trim();
       const email = (document.getElementById('suEmail').value || '').trim();
       const district = document.getElementById('suDistrict').value || 'Tenkasi';
       const location = document.getElementById('suLocation').value || 'Alangulam';
       const password = document.getElementById('suPassword').value || '';
 
-      if (!/^\d{10}$/.test(userId)) {
-        showToast('Mobile number must be 10 digits.');
+      if (!/^\d{10}$/.test(mobile)) {
+        showToast('Please enter a valid 10-digit mobile number.');
         return;
       }
-      if (state.users.some(u => String(u.userId) === userId)) {
+      if (state.users.some(u => u.userId === mobile)) {
         showToast('This mobile number is already registered.');
         return;
       }
 
-      const newUser = { userId, name, email, district, location, password, role: 'customer' };
+      const newUser = { userId: mobile, name, email, district, location, password, role: 'customer' };
       state.users.push(newUser);
       saveUsers();
-
-      state.user = { userId, name, email, district, location, role: 'customer' };
+      state.user = { userId: mobile, name, email, district, location, role: 'customer' };
       localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
+      e.target.reset();
       render();
-      showToast('Account created! Welcome!');
+      showToast(`Welcome, ${name}!`);
     });
 
     document.getElementById('sidebarLogoutBtn')?.addEventListener('click', () => {
@@ -1744,26 +1836,28 @@
       showToast('Logged out.');
     });
 
-    // Save / Reset custom logo URL in Admin
-    document.getElementById('saveLogoBtn')?.addEventListener('click', () => {
-      const val = (document.getElementById('adminLogoUrlInput').value || '').trim();
-      if (!val) {
-        showToast('Please paste an image URL.');
-        return;
-      }
-      localStorage.setItem(STORAGE_KEYS.LOGO, val);
-      applyLogoUrl(val);
-      showToast('Logo updated!');
-    });
+    // ================== NAVIGATION, SIDEBAR & LIVE SEARCH ==================
+    const menuToggleBtn = document.getElementById('menuToggleBtn');
+    const sidebarEl = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    if (menuToggleBtn && sidebarEl && sidebarOverlay) {
+      menuToggleBtn.addEventListener('click', () => {
+        const isClosed = sidebarEl.classList.contains('-translate-x-full');
+        sidebarEl.classList.toggle('-translate-x-full', !isClosed);
+        sidebarOverlay.classList.toggle('hidden', !isClosed);
+      });
+      sidebarOverlay.addEventListener('click', () => {
+        sidebarEl.classList.add('-translate-x-full');
+        sidebarOverlay.classList.add('hidden');
+      });
+    }
 
-    document.getElementById('clearLogoBtn')?.addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEYS.LOGO);
-      document.getElementById('adminLogoUrlInput').value = '';
-      applyLogoUrl(DEFAULT_LOGO_URL);
-      showToast('Logo reset to default.');
-    });
+    document.getElementById('brandHomeBtn')?.addEventListener('click', () => navigateTo('all', ''));
+    document.getElementById('shareAppBtn')?.addEventListener('click', shareAppNative);
+    document.getElementById('backHomeBtn')?.addEventListener('click', () => navigateTo('all', ''));
+    document.getElementById('backHomeCleanBtn')?.addEventListener('click', () => navigateTo('all', ''));
 
-    // Close buttons for all modals
+    // Close button handler for all modals (including Share this Ad)
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => {
         const modal = document.getElementById(btn.dataset.close);
@@ -1777,10 +1871,11 @@
       });
     });
 
+    // Also close modals when tapping the dark backdrop
     ['addShopModal', 'editListingModal', 'adminModal', 'adLightboxModal', 'shareAdModal', 'installHelpModal'].forEach(id => {
       const modal = document.getElementById(id);
       if (!modal) return;
-      modal.addEventListener('click', e => {
+      modal.addEventListener('click', (e) => {
         if (e.target === modal) {
           modal.classList.add('hidden');
           if (id === 'adLightboxModal') {
@@ -1793,52 +1888,125 @@
       });
     });
 
-    // Web app installation
-    (function setupPWAInstall() {
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch((error) => {
-            console.warn('Alangulam Connect service worker registration failed.', error);
-          });
-        });
+    document.getElementById('langToggleBtn')?.addEventListener('click', () => {
+      state.lang = state.lang === 'en' ? 'ta' : 'en';
+      localStorage.setItem(STORAGE_KEYS.LANG, state.lang);
+      render();
+    });
+
+    // Live Search Dropdown (prioritizes names starting with what user types)
+    const searchInput = document.getElementById('searchInput');
+    const liveSearchResults = document.getElementById('liveSearchResults');
+    function updateLiveSearch() {
+      if (!searchInput || !liveSearchResults) return;
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) {
+        liveSearchResults.classList.add('hidden');
+        liveSearchResults.innerHTML = '';
+        return;
       }
-
-      let deferredPrompt = null;
-      const installBtn = document.getElementById('installAppBtn');
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-      if (isStandalone && installBtn) installBtn.classList.add('hidden');
-
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPrompt = e;
-        if (installBtn) installBtn.classList.remove('hidden');
+      const starts = [];
+      const contains = [];
+      state.listings.forEach(item => {
+        if (item.status !== 'approved') return;
+        const nameLower = String(item.name || '').toLowerCase();
+        if (nameLower.startsWith(q)) {
+          starts.push(item);
+        } else if (
+          nameLower.includes(q) ||
+          String(item.category || '').toLowerCase().includes(q) ||
+          String(item.address || '').toLowerCase().includes(q)
+        ) {
+          contains.push(item);
+        }
       });
-
-      window.addEventListener('appinstalled', () => {
-        deferredPrompt = null;
-        if (installBtn) installBtn.classList.add('hidden');
-        showToast('Alangulam Connect installed.');
-      });
-
-      if (installBtn) {
-        installBtn.addEventListener('click', async () => {
-          const prompt = deferredPrompt;
-          deferredPrompt = null;
-          if (prompt) {
-            installBtn.disabled = true;
-            try {
-              await prompt.prompt();
-              return;
-            } catch (error) {
-              console.warn('Alangulam Connect install prompt failed.', error);
-            } finally {
-              installBtn.disabled = false;
-            }
-          }
-          document.getElementById('installHelpModal').classList.remove('hidden');
-        });
+      const matches = starts.concat(contains).slice(0, 12);
+      if (!matches.length) {
+        liveSearchResults.innerHTML = '<div class="px-4 py-3 text-xs text-slate-500">No matching shops found.</div>';
+        liveSearchResults.classList.remove('hidden');
+        return;
       }
-    })();
+      liveSearchResults.innerHTML = matches.map(item => {
+        const sec = SECTIONS.find(s => s.id === item.category);
+        return `
+          <button type="button" data-live-name="${escapeHtml(item.name)}" class="w-full text-left px-4 py-2.5 hover:bg-red-50 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-slate-500 truncate">${sec ? sec.icon + ' ' + escapeHtml(sec.en) : escapeHtml(item.category)}${item.address ? ' · ' + escapeHtml(item.address) : ''}</div>
+            </div>
+            <span class="text-xs text-red-700 font-bold shrink-0">→</span>
+          </button>
+        `;
+      }).join('');
+      liveSearchResults.classList.remove('hidden');
+      liveSearchResults.querySelectorAll('[data-live-name]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.liveName;
+          searchInput.value = val;
+          liveSearchResults.classList.add('hidden');
+          navigateTo('all', val);
+        });
+      });
+    }
+    searchInput?.addEventListener('input', updateLiveSearch);
+    searchInput?.addEventListener('focus', updateLiveSearch);
+    document.addEventListener('click', (e) => {
+      if (liveSearchResults && !e.target.closest('#searchForm')) {
+        liveSearchResults.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('searchForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = (searchInput?.value || '').trim();
+      if (liveSearchResults) liveSearchResults.classList.add('hidden');
+      navigateTo('all', q);
+    });
+
+    document.getElementById('inlineSearchInput')?.addEventListener('input', () => {
+      renderListings();
+    });
+
+    // Add Shop Modal & Submit
+    document.getElementById('openAddShopBtn')?.addEventListener('click', () => {
+      document.getElementById('addShopModal')?.classList.remove('hidden');
+    });
+    document.getElementById('addShopForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newListing = {
+        id: 'custom-' + Date.now(),
+        name: (document.getElementById('addName').value || '').trim(),
+        category: document.getElementById('addCategory').value || 'textiles',
+        phones: (document.getElementById('addPhones').value || '').trim(),
+        address: (document.getElementById('addAddress').value || '').trim(),
+        hours: (document.getElementById('addHours').value || '').trim(),
+        status: isAdmin() ? 'approved' : 'pending'
+      };
+      state.listings.push(newListing);
+      saveListings();
+      e.target.reset();
+      document.getElementById('addShopModal').classList.add('hidden');
+      render();
+      showToast(isAdmin() ? 'Shop added!' : 'Shop submitted for Admin approval!');
+    });
+
+    // Edit Listing Form Submit (Admin)
+    document.getElementById('editListingForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const item = state.listings.find(x => x.id === id);
+      if (item) {
+        item.name = (document.getElementById('editName').value || '').trim();
+        item.category = document.getElementById('editCategory').value || item.category;
+        item.phones = (document.getElementById('editPhones').value || '').trim();
+        item.address = (document.getElementById('editAddress').value || '').trim();
+        item.hours = (document.getElementById('editHours').value || '').trim();
+        saveListings();
+        render();
+        showToast('Listing updated!');
+      }
+      document.getElementById('editListingModal').classList.add('hidden');
+    });
 
     // Admin button in top-right header
     const openAdminBtn = document.getElementById('openAdminBtn');

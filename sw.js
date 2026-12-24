@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'alangulam-connect-';
-const CACHE_NAME = CACHE_PREFIX + 'v39';
+const CACHE_NAME = CACHE_PREFIX + 'v40';
 const APP_SCOPE = new URL(self.registration.scope);
 const START_URL = APP_SCOPE.href;
 const APP_FILES = [

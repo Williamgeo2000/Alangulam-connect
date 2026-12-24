@@ -21,6 +21,7 @@
     .password-toggle:focus-visible { outline: 2px solid #b91c1c; outline-offset: -3px; }
     .password-toggle .password-slash { display: none; }
     .password-toggle[data-visible="true"] .password-slash { display: block; }
+    html { overscroll-behavior-y: contain; }
     body { font-family: 'Inter', sans-serif; }
     .hidden { display: none !important; }
     .admin-sidebar-link { background: #172554; color: #fff; }
@@ -327,7 +328,6 @@
 
           <div class="flex flex-wrap gap-2">
             <button id="advertiseShop" type="button" class="rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold text-white">Advertise Your Shop</button>
-            <button id="homeNearbyShops" type="button" class="hidden rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Nearby Shops</button>
           </div>
 
           <!-- Emergency Numbers -->
@@ -1349,9 +1349,6 @@
       const customer = isCustomer();
       document.getElementById('sidebarDeleteAccountBtn').classList.toggle('hidden', !customer);
       shopAdAnnouncement.classList.toggle('hidden', !customer);
-      const nearbyShortcut = document.getElementById('homeNearbyShops');
-      nearbyShortcut.classList.toggle('hidden', !customer);
-      nearbyShortcut.textContent = state.lang === 'ta' ? 'அருகிலுள்ள கடைகள்' : 'Nearby Shops';
       document.getElementById('advertiseShop').textContent = state.lang === 'ta' ? 'உங்கள் கடையை விளம்பரம் செய்யுங்கள்' : 'Advertise Your Shop';
 
       const nav = document.getElementById('sidebarNav');
@@ -3027,7 +3024,6 @@
       }
     }
 
-    document.getElementById('homeNearbyShops').addEventListener('click', () => navigateTo('nearby-shops'));
     nearbyLocate.addEventListener('click', locateNearbyShops);
 
     function bindShopPinCapture(prefix, currentDraft) {

@@ -294,21 +294,24 @@
           <!-- Hero -->
           <div class="rounded-2xl bg-gradient-to-br from-red-700 via-red-800 to-red-900 p-5 sm:p-8 text-white shadow-md">
             <p class="text-xs font-semibold uppercase tracking-wider text-red-200">Alangulam, Tenkasi District</p>
-            <h2 class="text-2xl sm:text-4xl font-extrabold mt-1">Find help, <span class="text-amber-300">Shop local.</span></h2>
+            <h2 class="text-2xl sm:text-4xl font-extrabold mt-1">Find Help, Connect Locally, <span class="text-amber-300">Explore Alangulam</span></h2>
             <p class="text-sm text-red-100 mt-1.5">Find a shop, hospital, clinic, medical store, or emergency number in Alangulam.</p>
             <form id="searchForm" class="mt-4 flex flex-col sm:flex-row gap-2 relative">
               <div class="relative flex-1">
-                <input id="searchInput" type="text" autocomplete="off" placeholder="Search shops, places or services"
+                <input id="searchInput" type="search" autocomplete="off" aria-label="Search shops, places or services" aria-controls="liveSearchResults" placeholder="Search shops, places or services"
                   class="w-full px-4 py-2.5 rounded-xl text-slate-900 bg-white outline-none text-sm" />
-                <div id="liveSearchResults" class="hidden absolute left-0 right-0 top-full mt-2 bg-white text-slate-900 rounded-2xl shadow-2xl border border-slate-200 max-h-72 overflow-y-auto z-30 divide-y divide-slate-100"></div>
               </div>
               <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm transition">
                 Search
               </button>
             </form>
+            <div id="liveSearchResults" class="hidden mt-2 max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white text-slate-900">
+              <p id="liveSearchStatus" role="status" class="px-3 py-2 text-xs font-semibold text-slate-600"></p>
+              <ul id="liveSearchMatches" class="divide-y divide-slate-100"></ul>
+            </div>
           </div>
 
-          <div id="shopAdAnnouncement" class="shop-ad-announcement flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950 sm:px-4">
+          <div id="shopAdAnnouncement" class="hidden shop-ad-announcement flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950 sm:px-4">
             <div class="min-w-0 flex-1 overflow-hidden">
               <div class="shop-ad-track text-sm font-semibold">
                 <span data-shop-ad-text>Advertise your shop on Alangulam Connect and reach more local customers.</span>
@@ -320,7 +323,6 @@
           <div class="flex flex-wrap gap-2">
             <button id="advertiseShop" type="button" class="rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold text-white">Advertise Your Shop</button>
             <button id="homeNearbyShops" type="button" class="hidden rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Nearby Shops</button>
-            <button id="homeOpenNow" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Open Now</button>
           </div>
 
           <!-- Emergency Numbers -->
@@ -379,10 +381,6 @@
               </button>
               <h2 id="listViewTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 truncate"></h2>
             </div>
-            <label class="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
-              <input id="openNowFilter" type="checkbox" class="accent-emerald-700" />
-              <span id="openNowLabel">Open Now</span>
-            </label>
             <input id="inlineSearchInput" type="text" placeholder="Filter in this section..."
               class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-red-600" />
           </div>
@@ -456,6 +454,22 @@
   </div>
 
   <!-- Add Shop Modal -->
+  <div id="shareAppModal" role="dialog" aria-modal="true" aria-labelledby="shareAppTitle" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/50 p-4">
+    <div class="w-full max-w-md space-y-3 rounded-2xl bg-white p-5 shadow-xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="shareAppTitle" class="text-lg font-bold">Share Alangulam Connect</h3>
+        <button type="button" data-close="shareAppModal" aria-label="Close sharing" class="rounded-lg px-2 py-1 hover:bg-slate-100">✕</button>
+      </div>
+      <label for="shareAppLink" class="block text-sm font-semibold">App link</label>
+      <input id="shareAppLink" readonly class="w-full rounded-lg border border-slate-300 p-2 text-sm" />
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="copyAppLink" type="button" class="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Copy link</button>
+        <a id="shareAppWhatsApp" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">Share on WhatsApp</a>
+      </div>
+      <p id="shareAppStatus" role="status" class="text-sm text-slate-600"></p>
+    </div>
+  </div>
+
   <div id="addShopModal" role="dialog" aria-modal="true" aria-labelledby="addShopTitle" class="fixed inset-0 z-50 bg-black/50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -864,7 +878,7 @@
       likedAds: JSON.parse(localStorage.getItem(STORAGE_KEYS.AD_LIKED) || '[]'),
       activeSection: 'all',
       searchQuery: '',
-      openNow: false,
+      selectedListingId: '',
       savedPlaces: new Set(),
       businessRequests: [],
       badgeUpiId: ''
@@ -881,7 +895,11 @@
       localStorage.removeItem(STORAGE_KEYS.USER);
       if (state.sessionToken && !isAdmin()) {
         sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ user, token }));
+      } else {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
       }
+      resetAppNavigation();
+      if (hasSharedListing) navigateTo('shared-listing');
     }
 
     function escapeHtml(str) {
@@ -1036,16 +1054,112 @@
 
     const customerSections = new Set(['my-shops', 'nearby-shops', 'saved-places']);
 
-    function navigateTo(section = 'all', query = '', openNow = false) {
+    let navigationGeneration = 0;
+    const navigationPage = Date.now().toString(36) + Math.random().toString(36);
+    const drawerLayer = 'sidebarOverlay';
+    const liveSearchLayer = 'liveSearchResults';
+    const layerTriggers = new Map();
+    let appHistory;
+
+    function saveAppHistory(frame, replace = false) {
+      appHistory = frame;
+      window.history[replace ? 'replaceState' : 'pushState'](frame, '');
+    }
+
+    function resetAppNavigation() {
+      for (const id of [...(appHistory?.layers || [])].reverse()) hideAppLayer(id);
+      layerTriggers.clear();
+      const root = {
+        page: navigationPage, generation: ++navigationGeneration, layers: [],
+        auth: 'login', section: 'all', query: '', listingId: ''
+      };
+      if (!appHistory || window.history.state?.guard) {
+        // Back at the root lands on this in-app entry and restores the root.
+        saveAppHistory({ ...root, guard: true }, true);
+        saveAppHistory(root);
+      } else {
+        saveAppHistory(root, true);
+      }
+    }
+
+    function showAppLayer(id) {
+      if (appHistory.layers.includes(id)) return;
+      layerTriggers.set(id, document.activeElement);
+      saveAppHistory({ ...appHistory, layers: [...appHistory.layers, id] });
+      if (id === drawerLayer) setDrawerOpen(true);
+      else if (id === 'enquiryDialog') enquiryDialog.showModal();
+      else document.getElementById(id).classList.remove('hidden');
+    }
+
+    function hideAppLayer(id, restoreFocus = false) {
+      if (id === drawerLayer) setDrawerOpen(false);
+      else if (id === 'enquiryDialog') enquiryDialog.close();
+      else if (id === 'reviewNoteModal') finishReviewNote(null);
+      else document.getElementById(id).classList.add('hidden');
+      if (id === liveSearchLayer) {
+        homeSearchInput.value = '';
+        liveSearchStatus.textContent = '';
+        liveSearchMatches.replaceChildren();
+      }
+      const trigger = layerTriggers.get(id);
+      if (restoreFocus && trigger?.isConnected) trigger.focus({ preventScroll: true });
+      layerTriggers.delete(id);
+    }
+
+    function closeAppLayer(id) {
+      if (appHistory?.layers.at(-1) !== id) return;
+      window.history.back();
+    }
+
+    function setDrawerOpen(open) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById(drawerLayer).classList.toggle('hidden', !open);
+      document.getElementById('menuToggleBtn').setAttribute('aria-expanded', String(open));
+    }
+
+    function sameDirectoryView(first, second) {
+      return first.section === second.section && first.query === second.query && first.listingId === second.listingId;
+    }
+
+    window.addEventListener('popstate', event => {
+      const previous = appHistory;
+      const next = event.state;
+      if (next?.page !== navigationPage || next.guard || next.generation !== navigationGeneration) {
+        resetAppNavigation();
+        if (state.user) applyDirectoryView(appHistory);
+        if (!state.user) showAuthForm('login');
+        return;
+      }
+      const layers = next.layers.filter(id => previous.layers.includes(id));
+      for (const id of [...previous.layers].reverse()) {
+        if (!layers.includes(id)) hideAppLayer(id, sameDirectoryView(previous, next));
+      }
+      appHistory = { ...next, layers };
+      // Forward can revisit screens, but expired forms and dialogs stay closed.
+      if (layers.length !== next.layers.length) saveAppHistory(appHistory, true);
+      if (state.user && !sameDirectoryView(previous, next)) applyDirectoryView(appHistory);
+      if (!state.user && previous.auth !== next.auth) showAuthForm(next.auth);
+    });
+
+    function navigateTo(section = 'all', query = '', listingId = section === 'shared-listing' ? sharedListingId : '') {
       if (customerSections.has(section) && !isCustomer()) return;
       if (adminDirectorySections[section] && !isAdmin()) return;
-      state.activeSection = section || 'all';
-      state.searchQuery = query || '';
-      state.openNow = openNow;
-      document.getElementById('openNowFilter').checked = openNow;
+      const next = { ...appHistory, section, query, listingId, layers: [] };
+      const top = appHistory.layers.at(-1);
+      if (sameDirectoryView(appHistory, next)) {
+        if (top === drawerLayer || top === liveSearchLayer) closeAppLayer(top);
+        return;
+      }
+      for (const layer of [...appHistory.layers].reverse()) hideAppLayer(layer);
+      saveAppHistory(next, Boolean(top));
+      applyDirectoryView(next);
+    }
+
+    function applyDirectoryView({ section, query, listingId }) {
+      state.activeSection = section;
+      state.searchQuery = query;
+      state.selectedListingId = listingId;
       document.getElementById('inlineSearchInput').value = '';
-      document.getElementById('sidebar')?.classList.add('-translate-x-full');
-      document.getElementById('sidebarOverlay')?.classList.add('hidden');
       render();
       if (adminDirectorySections[section]) refreshAdminReview(true);
       if (section === 'saved-places') refreshListingTools();
@@ -1066,12 +1180,11 @@
       const category = nearby ? document.getElementById('nearbyCategory').value : '';
       const acceptsListing = item => {
         if (section === 'saved-places') return state.savedPlaces.has(item.id);
-        if (section === 'shared-listing') return item.id === sharedListingId;
+        if (section === 'shared-listing') return String(item.id) === state.selectedListingId;
         if (nearby) return (!category || item.category === category) && !!listingPin(item);
         return q || section === 'all' || item.category === section;
       };
-      const localClock = directoryLocalClock();
-      let filtered = state.listings.filter(item => (!state.openNow || isListingOpen(item.hours, localClock)) && item.status === 'approved' && acceptsListing(item) &&
+      let filtered = state.listings.filter(item => item.status === 'approved' && acceptsListing(item) &&
         matchesListing(item, q) && matchesListing(item, inlineQ));
 
       const distances = new Map();
@@ -1090,10 +1203,9 @@
 
       if (!filtered.length) {
         container.innerHTML = '';
-        empty.querySelector('p').textContent = nearby ? 'No shops with map pins match your nearby filters.' : state.openNow
-          ? (state.lang === 'ta' ? 'தற்போது திறந்திருக்கும் இடங்கள் எதுவும் இல்லை.' : 'No results with opening hours that show them open now.')
-          : section === 'saved-places' ? 'No saved places found.' :
-          (section === 'shared-listing' ? 'This listing is unavailable.' : 'No listings found here yet.');
+        empty.querySelector('p').textContent = nearby ? 'No shops with map pins match your nearby filters.' :
+          section === 'saved-places' ? 'No saved places found.' :
+          section === 'shared-listing' ? 'This listing is unavailable.' : 'No listings found here yet.';
         empty.classList.remove('hidden');
         return;
       }
@@ -1176,11 +1288,10 @@
 
       renderShopAdAnnouncement();
       const customer = isCustomer();
+      shopAdAnnouncement.classList.toggle('hidden', !customer);
       const nearbyShortcut = document.getElementById('homeNearbyShops');
       nearbyShortcut.classList.toggle('hidden', !customer);
       nearbyShortcut.textContent = state.lang === 'ta' ? 'அருகிலுள்ள கடைகள்' : 'Nearby Shops';
-      document.getElementById('homeOpenNow').textContent = state.lang === 'ta' ? 'இப்போது திறந்திருக்கும்' : 'Open Now';
-      document.getElementById('openNowLabel').textContent = document.getElementById('homeOpenNow').textContent;
       document.getElementById('advertiseShop').textContent = state.lang === 'ta' ? 'உங்கள் கடையை விளம்பரம் செய்யுங்கள்' : 'Advertise Your Shop';
 
       const nav = document.getElementById('sidebarNav');
@@ -1192,7 +1303,7 @@
             ${reviewQueueIds.includes(id) ? `<span data-review-count="${id}" class="rounded-full bg-white/20 px-2 text-xs" aria-label="Awaiting review"></span>` : ''}
           </button>`).join('') : '';
         nav.innerHTML = adminLinks + `
-          <button data-sec="all" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition ${state.activeSection === 'all' && !state.searchQuery && !state.openNow ? 'bg-red-700 text-white' : 'hover:bg-slate-100 text-slate-700'}">
+          <button data-sec="all" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition ${state.activeSection === 'all' && !state.searchQuery ? 'bg-red-700 text-white' : 'hover:bg-slate-100 text-slate-700'}">
             <span>🏠</span><span>${state.lang === 'en' ? 'Home' : 'முகப்பு'}</span>
           </button>
         ${customer ? `
@@ -1228,8 +1339,9 @@
       renderReviewBadges();
       if (reviewSignalsSession !== state.sessionToken) refreshReviewSignals();
       const adminSection = isAdmin() && adminDirectorySections[state.activeSection];
-      const isHome = state.activeSection === 'all' && !state.searchQuery && !state.openNow;
+      const isHome = state.activeSection === 'all' && !state.searchQuery;
       document.getElementById('homeView')?.classList.toggle('hidden', !isHome);
+      if (isHome && appHistory.layers.includes(liveSearchLayer)) renderLiveSearch(homeSearchInput.value.trim());
       const isOwnerDashboard = customer && state.activeSection === 'my-shops';
       const isNearby = customer && state.activeSection === 'nearby-shops';
       document.getElementById('listView')?.classList.toggle('hidden', isHome || !!adminSection || isOwnerDashboard);
@@ -1277,7 +1389,7 @@
         if (titleEl) {
           titleEl.textContent = isNearby ? (state.lang === 'ta' ? 'அருகிலுள்ள கடைகள்' : 'Nearby Shops') :
             state.activeSection === 'saved-places' ? 'Saved Places' :
-            state.activeSection === 'shared-listing' ? 'Shared Listing' : state.searchQuery
+            state.activeSection === 'shared-listing' ? 'Listing Details' : state.searchQuery
             ? `Search: "${state.searchQuery}"`
             : (sec ? `${sec.icon} ${state.lang === 'en' ? sec.en : sec.ta}` : state.lang === 'ta' ? 'பட்டியல்கள்' : 'Listings');
         }
@@ -1287,13 +1399,10 @@
 
     // Wire up Sidebar, Home, Back, Language, Close buttons
     document.getElementById('menuToggleBtn')?.addEventListener('click', () => {
-      document.getElementById('sidebar')?.classList.toggle('-translate-x-full');
-      document.getElementById('sidebarOverlay')?.classList.toggle('hidden');
+      if (appHistory.layers.includes(drawerLayer)) closeAppLayer(drawerLayer);
+      else showAppLayer(drawerLayer);
     });
-    document.getElementById('sidebarOverlay')?.addEventListener('click', () => {
-      document.getElementById('sidebar')?.classList.add('-translate-x-full');
-      document.getElementById('sidebarOverlay')?.classList.add('hidden');
-    });
+    document.getElementById(drawerLayer).addEventListener('click', () => closeAppLayer(drawerLayer));
     ['brandHomeBtn', 'backHomeBtn', 'backHomeCleanBtn', 'usersBackHomeBtn'].forEach(id => {
       document.getElementById(id)?.addEventListener('click', () => navigateTo('all', ''));
     });
@@ -1317,12 +1426,63 @@
       render();
     });
     document.getElementById('inlineSearchInput')?.addEventListener('input', () => renderListings());
-    document.getElementById('searchForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = document.getElementById('searchInput');
-      const q = (input?.value || '').trim();
-      if (input) input.value = '';
-      if (q) navigateTo('all', q);
+    const homeSearchInput = document.getElementById('searchInput');
+    const liveSearchStatus = document.getElementById('liveSearchStatus');
+    const liveSearchMatches = document.getElementById('liveSearchMatches');
+
+    function renderLiveSearch(query) {
+      const words = searchWords(query);
+      const prefix = words.join(' ');
+      const candidates = [];
+      for (const listing of state.listings) {
+        if (!words.length || listing.status !== 'approved' || !matchesListing(listing, query)) continue;
+        const nameMatch = [listing.name, listing.nameTa].some(name => searchWords(name).join(' ').startsWith(prefix));
+        candidates.push({ listing, nameMatch });
+      }
+      candidates.sort((first, second) => Number(second.nameMatch) - Number(first.nameMatch) ||
+        first.listing.name.localeCompare(second.listing.name));
+
+      const tamil = state.lang === 'ta';
+      const count = candidates.length;
+      liveSearchStatus.textContent = count ?
+        (tamil ? `${count} பொருத்தங்கள்` : `${count} ${count === 1 ? 'match' : 'matches'}`) :
+        (tamil ? 'பொருத்தமான பட்டியல்கள் இல்லை.' : 'No matching listings.');
+      liveSearchMatches.innerHTML = candidates.slice(0, 8).map(({ listing }) => {
+        const category = SECTIONS.find(section => section.id === listing.category);
+        const name = tamil && listing.nameTa ? listing.nameTa : listing.name;
+        const secondary = [category?.[state.lang], listing.address, listing.services].filter(Boolean).join(' · ');
+        return `<li><button type="button" data-live-listing="${escapeHtml(listing.id)}"
+            class="block w-full px-3 py-2 text-left hover:bg-amber-50 focus-visible:bg-amber-50">
+            <span class="block text-sm font-semibold">${escapeHtml(name)}</span>
+            <span class="block text-xs text-slate-600">${escapeHtml(secondary)}</span>
+          </button></li>`;
+      }).join('');
+    }
+
+    homeSearchInput.addEventListener('input', () => {
+      if (!state.user || state.activeSection !== 'all' || state.searchQuery) return;
+      const query = homeSearchInput.value.trim();
+      if (!query) {
+        closeAppLayer(liveSearchLayer);
+        return;
+      }
+      showAppLayer(liveSearchLayer);
+      renderLiveSearch(query);
+    });
+    document.getElementById(liveSearchLayer).addEventListener('click', event => {
+      const match = event.target.closest('[data-live-listing]');
+      if (match) navigateTo('shared-listing', '', match.dataset.liveListing);
+    });
+    document.getElementById('searchForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const query = homeSearchInput.value.trim();
+      if (searchWords(query).length) navigateTo('all', query);
+    });
+    document.getElementById('homeView').addEventListener('keydown', event => {
+      if (event.key === 'Escape' && appHistory.layers.at(-1) === liveSearchLayer) {
+        event.preventDefault();
+        closeAppLayer(liveSearchLayer);
+      }
     });
     document.getElementById('sidebarLogoutBtn')?.addEventListener('click', () => {
       const sessionToken = state.sessionToken;
@@ -1331,11 +1491,8 @@
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
       localStorage.removeItem(STORAGE_KEYS.USER);
       if (sessionToken) requestAccount({ action: 'logout', sessionToken }).catch(() => {});
-      document.getElementById('reportModal').classList.add('hidden');
-      document.getElementById('editListingModal').classList.add('hidden');
       state.activeSection = 'all';
       state.searchQuery = '';
-      state.openNow = false;
       nearbyPosition = null;
       nearbyLocationRequest++;
       ownerDashboardList.replaceChildren();
@@ -1343,9 +1500,6 @@
       nearbyLocate.disabled = false;
       document.getElementById('nearbyCategory').value = '';
       document.getElementById('nearbyRadius').value = '';
-      document.getElementById('enquiryDialog').close();
-      document.getElementById('openNowFilter').checked = false;
-      document.getElementById('shopAdModal').classList.add('hidden');
       shopAdReviewList.replaceChildren();
       liveAdSnapshot = '';
       liveAdSession = '';
@@ -1358,8 +1512,6 @@
       state.savedPlaces.clear();
       state.businessRequests = [];
       state.badgeUpiId = '';
-      document.getElementById('badgePaymentModal').classList.add('hidden');
-      document.getElementById('businessModal').classList.add('hidden');
       resetReviewPanel();
       managedListingsContainer.replaceChildren();
       managedListings = [];
@@ -1367,15 +1519,13 @@
       reviewStatus.textContent = '';
       document.getElementById('loginForm')?.reset();
       showAuthForm('login');
-      document.getElementById('sidebar')?.classList.add('-translate-x-full');
-      document.getElementById('sidebarOverlay')?.classList.add('hidden');
-      addShopModal.classList.add('hidden');
-      adminModal.classList.add('hidden');
+      resetAppNavigation();
+      setDrawerOpen(false);
       runSplashScreen(900, 'logout');
       render();
     });
     document.querySelectorAll('[data-close]').forEach(btn => {
-      btn.addEventListener('click', () => document.getElementById(btn.dataset.close)?.classList.add('hidden'));
+      btn.addEventListener('click', () => closeAppLayer(btn.dataset.close));
     });
 
 
@@ -1416,7 +1566,7 @@
       addCategory.replaceChildren(new Option(state.lang === 'en' ? 'Select Section' : 'பிரிவைத் தேர்வு செய்', ''),
         ...SECTIONS.map(section => new Option(section[state.lang] || section.en, section.id)));
       addCategory.value = category;
-      addShopModal.classList.remove('hidden');
+      showAppLayer('addShopModal');
       document.getElementById('addName').focus();
     });
 
@@ -1446,7 +1596,7 @@
         });
         addRequestId = '';
         addShopForm.reset();
-        addShopModal.classList.add('hidden');
+        closeAppLayer('addShopModal');
         showToast('Listing submitted for Admin review.');
       } catch (error) {
         showFormMessage(status, error.message);
@@ -1490,7 +1640,7 @@
       reportForm.reset();
       showFormMessage(document.getElementById('reportStatus'), '');
       document.getElementById('reportListingName').textContent = listing.name;
-      reportModal.classList.remove('hidden');
+      showAppLayer('reportModal');
       document.getElementById('reportReason').focus();
     });
 
@@ -1519,11 +1669,15 @@
       enquiryForm.reset();
       enquiryItem.setCustomValidity('');
       document.getElementById('enquiryShop').textContent = listing.name;
-      enquiryDialog.showModal();
+      showAppLayer('enquiryDialog');
       enquiryItem.focus();
     }
 
-    document.getElementById('cancelEnquiry').addEventListener('click', () => enquiryDialog.close());
+    document.getElementById('cancelEnquiry').addEventListener('click', () => closeAppLayer('enquiryDialog'));
+    enquiryDialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeAppLayer('enquiryDialog');
+    });
     enquiryItem.addEventListener('input', () => enquiryItem.setCustomValidity(''));
     enquiryForm.addEventListener('submit', event => {
       event.preventDefault();
@@ -1535,7 +1689,7 @@
         return;
       }
       window.open(enquiryWhatsAppUrl(enquiryNumber(enquiryListing.phones), enquiryListing.name, item), '_blank', 'noopener,noreferrer');
-      enquiryDialog.close();
+      closeAppLayer('enquiryDialog');
     });
 
     reportForm.addEventListener('submit', async event => {
@@ -1557,7 +1711,7 @@
         await directoryAction('report', { id: draft.id, listingId: draft.listing.id, reason, details });
         if (reportDraft === draft) {
           reportDraft = null;
-          reportModal.classList.add('hidden');
+          closeAppLayer('reportModal');
         }
         showToast('Report sent to the Admin review queue.');
       } catch (error) {
@@ -1676,7 +1830,7 @@
 
     document.getElementById('openAdminBtn').addEventListener('click', () => {
       if (!isAdmin()) return;
-      adminModal.classList.remove('hidden');
+      showAppLayer('adminModal');
       adminModal.querySelector('[data-close]').focus();
     });
 
@@ -1781,7 +1935,7 @@
       showFormMessage(document.getElementById('editReportSummary'), reportSummary);
       editSubmit.textContent = businessRequestId ? 'Save Changes and Approve Update' :
         reportId ? 'Save Changes and Resolve Report' : 'Save Changes';
-      editListingModal.classList.remove('hidden');
+      showAppLayer('editListingModal');
 
       try {
         const { listing, version } = await directoryAction('get_listing', { id });
@@ -1814,7 +1968,7 @@
       try {
         await directoryAction('update_listing', { ...edit, ...values, reviewNote: document.getElementById('editOwnerNoteText').value.trim() });
         if (listingEdit === edit) {
-          editListingModal.classList.add('hidden');
+          closeAppLayer('editListingModal');
           listingEdit = null;
         }
         await Promise.all([refreshDirectory(true), refreshAdminReview(true), refreshReviewSignals(true)]);
@@ -1944,10 +2098,20 @@
       document.getElementById('signupError')?.classList.add('hidden');
     }
 
-    document.getElementById('showSignupBtn')?.addEventListener('click', () => showAuthForm('signup'));
-    document.getElementById('showLoginBtn')?.addEventListener('click', () => showAuthForm('login'));
-    document.getElementById('showForgotBtn')?.addEventListener('click', () => showAuthForm('forgot'));
-    document.getElementById('forgotBackLoginBtn')?.addEventListener('click', () => showAuthForm('login'));
+    function navigateAuth(which) {
+      if (appHistory.auth === which) return;
+      if (which === 'login') {
+        window.history.back();
+        return;
+      }
+      saveAppHistory({ ...appHistory, auth: which });
+      showAuthForm(which);
+    }
+
+    document.getElementById('showSignupBtn')?.addEventListener('click', () => navigateAuth('signup'));
+    document.getElementById('showLoginBtn')?.addEventListener('click', () => navigateAuth('login'));
+    document.getElementById('showForgotBtn')?.addEventListener('click', () => navigateAuth('forgot'));
+    document.getElementById('forgotBackLoginBtn')?.addEventListener('click', () => navigateAuth('login'));
 
     // Login Form
     loginFormEl?.addEventListener('submit', async (e) => {
@@ -2067,8 +2231,54 @@
     });
 
     const sharedListingId = new URLSearchParams(window.location.search).get('listing') || '';
-    // A shared link opens the relevant listing after the existing login flow.
-    if (/^[A-Za-z0-9_-]{1,100}$/.test(sharedListingId)) state.activeSection = 'shared-listing';
+    const hasSharedListing = /^[A-Za-z0-9_-]{1,100}$/.test(sharedListingId);
+
+    const shareButton = document.getElementById('shareAppBtn');
+    const shareAppLink = document.getElementById('shareAppLink');
+    const shareAppStatus = document.getElementById('shareAppStatus');
+
+    function appShareUrl() {
+      const url = new URL(window.location.href);
+      url.search = '';
+      url.hash = '';
+      return url.href;
+    }
+
+    shareButton.addEventListener('click', async () => {
+      if (!state.user || shareButton.disabled) return;
+      const frame = appHistory;
+      const url = appShareUrl();
+      const share = { title: 'Alangulam Connect', text: 'Find local shops and services in Alangulam.', url };
+      if (typeof navigator.share === 'function') {
+        shareButton.disabled = true;
+        try {
+          await navigator.share(share);
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        } finally {
+          shareButton.disabled = false;
+        }
+      }
+      if (!state.user || appHistory !== frame) return;
+      shareAppLink.value = url;
+      shareAppStatus.textContent = '';
+      document.getElementById('shareAppWhatsApp').href =
+        'https://wa.me/?text=' + encodeURIComponent(share.text + '\n' + url);
+      showAppLayer('shareAppModal');
+      document.getElementById('copyAppLink').focus();
+    });
+
+    document.getElementById('copyAppLink').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(shareAppLink.value);
+        shareAppStatus.textContent = 'Link copied.';
+      } catch {
+        shareAppLink.focus();
+        shareAppLink.select();
+        shareAppStatus.textContent = 'Press and hold the selected link and tap Copy.';
+      }
+    });
 
     function listingShareUrl(item, mapUrl) {
       const message = [item.name, item.address, item.phones ? 'Phone: ' + item.phones : '',
@@ -2160,7 +2370,7 @@
       document.getElementById('ownerPinStatus').textContent = '';
       document.getElementById('businessDetailsLabel').textContent = owner ? 'What should change?' : 'Additional verification notes (optional)';
       businessDetails.placeholder = owner ? 'Enter the corrected phone, address, or hours.' : 'For example, share a link to your public business profile.';
-      businessModal.classList.remove('hidden');
+      showAppLayer('businessModal');
       (owner ? businessDetails : businessRelation).focus();
     }
 
@@ -2213,7 +2423,7 @@
           ...draft, ...fields, relation: businessRelation.value.trim(), details: businessDetails.value.trim()
         });
         if (state.sessionToken !== token) return;
-        if (businessDraft === draft) businessModal.classList.add('hidden');
+        if (businessDraft === draft) closeAppLayer('businessModal');
         showToast(draft.kind === 'claim' ? claimWaitingMessage : 'Update sent for Admin review.');
         await refreshListingTools();
         if (state.activeSection === 'my-shops') await refreshOwnerDashboard(true);
@@ -2336,7 +2546,7 @@
       badgeQrOpen.removeAttribute('href');
       badgePaymentStatus.classList.remove('text-emerald-800');
       showFormMessage(badgePaymentStatus, 'Preparing your ₹50 UPI QR…');
-      badgePaymentModal.classList.remove('hidden');
+      showAppLayer('badgePaymentModal');
       updateBadgePayment(badgeDraft);
     }
 
@@ -2405,62 +2615,6 @@
       if (badgeDraft) updateBadgePayment(badgeDraft);
     });
 
-    const businessDays = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-    const directoryTime = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Kolkata', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-    });
-
-    function directoryLocalClock(now = new Date()) {
-      const parts = Object.fromEntries(directoryTime.formatToParts(now).map(part => [part.type, part.value]));
-      return { day: businessDays.indexOf(parts.weekday.toLowerCase()), minute: Number(parts.hour) * 60 + Number(parts.minute) };
-    }
-
-    function listingSchedule(hours) {
-      const value = String(hours || '').trim().toLowerCase()
-        .replace(/[–—−]/g, '-').replace(/\ba\.m\./g, 'am').replace(/\bp\.m\./g, 'pm');
-      if (!value) return [];
-      const clauses = value.includes(':') && /^[a-z]/.test(value) && /^[a-z ,&-]+:/.test(value)
-        ? Array.from(value.matchAll(/(?:^|[,;]\s*)([a-z ,&-]+):\s*([^,;]+)/g), match => [match[1], match[2]])
-        : [['sun-sat', value]];
-      const schedule = [];
-      for (const [dayText, time] of clauses) {
-        const days = new Set();
-        for (const group of dayText.trim().split(/\s*[,&]\s*|\s+and\s+/)) {
-          const [first, last = first] = group.split(/\s*-\s*/);
-          const start = businessDays.indexOf(first);
-          const end = businessDays.indexOf(last);
-          if (start < 0 || end < 0) continue;
-          for (let i = 0; i <= (end - start + 7) % 7; i++) days.add((start + i) % 7);
-        }
-        if (/^(?:open\s+)?24\s*hours$|^24\/7$/.test(time.trim())) {
-          schedule.push({ days, start: 0, end: 1440 });
-          continue;
-        }
-        const range = time.trim().match(/^(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap]m)\s*-\s*(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap]m)$/);
-        if (!range) continue;
-        const start = (Number(range[1]) % 12 + (range[3] === 'pm' ? 12 : 0)) * 60 + Number(range[2] || 0);
-        const end = (Number(range[4]) % 12 + (range[6] === 'pm' ? 12 : 0)) * 60 + Number(range[5] || 0);
-        if (start !== end) schedule.push({ days, start, end: end > start ? end : end + 1440 });
-      }
-      return schedule;
-    }
-
-    function isListingOpen(hours, { day, minute }) {
-      return listingSchedule(hours).some(({ days, start, end }) =>
-        (days.has(day) && minute >= start && minute < end) ||
-        (days.has((day + 6) % 7) && minute + 1440 < end));
-    }
-
-    document.getElementById('homeOpenNow').addEventListener('click', () => navigateTo('all', '', true));
-    document.getElementById('openNowFilter').addEventListener('change', event => {
-      if (state.activeSection === 'all' && !state.searchQuery && !event.target.checked) {
-        navigateTo('all');
-        return;
-      }
-      state.openNow = event.target.checked;
-      renderListings();
-    });
-
     const shopAdModal = document.getElementById('shopAdModal');
     const shopAdForm = document.getElementById('shopAdForm');
     const shopAdChoice = document.getElementById('shopAdListing');
@@ -2497,7 +2651,7 @@
       shopAdOwnerSnapshot = '';
       myShopAds.replaceChildren();
       shopAdRequestId = 'ad-' + crypto.randomUUID();
-      shopAdModal.classList.remove('hidden');
+      showAppLayer('shopAdModal');
       shopAdForm.classList.add('hidden');
       shopAdModal.querySelector('[data-close]').focus();
       refreshMyShopAds(false, listingId);
@@ -2975,12 +3129,17 @@
       reviewNoteInput.required = required;
       document.getElementById('reviewNoteLabel').textContent = label || (required ? 'Reason for the customer' : 'Note to customer (optional)');
       document.getElementById('confirmReviewNote').textContent = button.textContent.trim();
-      reviewNoteModal.classList.remove('hidden');
+      showAppLayer('reviewNoteModal');
       reviewNoteInput.focus();
       return new Promise(resolve => { completeReviewNote = resolve; });
     }
 
     function closeReviewNote(value) {
+      finishReviewNote(value);
+      closeAppLayer('reviewNoteModal');
+    }
+
+    function finishReviewNote(value) {
       const resolve = completeReviewNote;
       completeReviewNote = null;
       reviewNoteModal.classList.add('hidden');
@@ -3009,7 +3168,7 @@
     });
     document.getElementById('sidebarNav').addEventListener('click', event => {
       if (!event.target.closest('#openReviewNotifications') || !isCustomer()) return;
-      customerNotificationsModal.classList.remove('hidden');
+      showAppLayer('customerNotificationsModal');
       customerNotificationsModal.querySelector('[data-close]').focus();
       customerNotificationsStatus.textContent = 'Checking for updates…';
       renderCustomerNotifications();
@@ -3041,15 +3200,14 @@
       customerNotificationsList.replaceChildren();
       delete customerNotificationsList.dataset.snapshot;
       customerNotificationsStatus.textContent = '';
-      closeReviewNote(null);
+      finishReviewNote(null);
     }
 
     // Keep the shared directory current when a resident returns to the app.
     function updateVisibleDirectory() {
       if (!state.user || document.hidden) return;
       refreshDirectory();
-      if (state.activeSection === 'all' && !state.searchQuery && !state.openNow) refreshLiveShopAds();
-      if (state.openNow && !document.getElementById('listView').classList.contains('hidden')) renderListings();
+      if (state.activeSection === 'all' && !state.searchQuery) refreshLiveShopAds();
       if (!shopAdModal.classList.contains('hidden')) refreshMyShopAds(true);
       if (state.activeSection === 'my-shops') refreshOwnerDashboard(true);
       refreshReviewSignals();
@@ -3068,6 +3226,8 @@
         refreshListingTools();
       }
     }, DIRECTORY_POLL_MS);
+    resetAppNavigation();
+    if (state.user && hasSharedListing) navigateTo('shared-listing');
     refreshDirectory();
     if (state.user) refreshListingTools();
     render();
